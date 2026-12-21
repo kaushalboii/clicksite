@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClickSite</title>
+    <link rel="stylesheet" href="../ui/styles.css" />
+    <style>
+      body {
+        width: 348px;
+        min-height: 260px;
+        background: var(--bg);
+      }
+      .popup {
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .brand-name {
+        font-weight: 700;
+        font-size: 15px;
+        letter-spacing: -0.02em;
+      }
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .hero-card {
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 12px;
+        box-shadow: var(--shadow-sm);
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .capture-btn {
+        width: 100%;
+        height: 44px;
+        font-size: 14px;
+        border-radius: 11px;
+        justify-content: space-between;
+        padding: 0 14px;
+      }
+      .capture-btn-left {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .capture-btn .kbd {
+        background: rgba(255, 255, 255, 0.18);
+        border-color: rgba(255, 255, 255, 0.25);
+        color: #fff;
+      }
+      .quick-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .quick-btn {
+        height: 38px;
+        font-size: 12.5px;
+        border-radius: 10px;
+        justify-content: center;
+      }
+      .progress-card {
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-lg);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        box-shadow: var(--shadow-md);
+      }
+      .progress-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .progress-title {
+        font-weight: 600;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .pulse-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent-cyan);
+        box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.7);
+        animation: pulse 1.3s infinite;
+      }
+      @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.65); }
+        70% { box-shadow: 0 0 0 7px rgba(34, 211, 238, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
+      }
+      .progress-track {
+        height: 8px;
+        border-radius: 999px;
+        background: var(--bg-subtle);
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: var(--accent-grad);
+        transition: width 0.2s ease;
+      }
+      .progress-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11.5px;
+        color: var(--text-muted);
+      }
+      .alert {
+        background: var(--danger-soft);
+        border: 1px solid rgba(239, 68, 68, 0.28);
+        color: var(--danger);
+        border-radius: var(--radius-md);
+        padding: 10px 12px;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      .section-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        padding: 0 2px;
+      }
+      .recent-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .recent-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px;
+        border-radius: 10px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        text-align: left;
+        width: 100%;
+        transition: border-color 0.15s ease, transform 0.12s ease;
+      }
+      .recent-item:hover {
+        border-color: var(--accent);
+        transform: translateY(-1px);
+      }
+      .recent-thumb {
+        width: 44px;
+        height: 32px;
+        border-radius: 6px;
+        object-fit: cover;
+        object-position: top;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .recent-info {
+        min-width: 0;
+        flex: 1;
+      }
+      .recent-title {
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .recent-sub {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px solid var(--border);
+        padding-top: 10px;
+        font-size: 11.5px;
+        color: var(--text-muted);
+      }
+      .footer-links {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .footer-links button {
+        color: var(--text-secondary);
+        font-size: 11.5px;
+        font-weight: 500;
+        padding: 2px 4px;
+        border-radius: 5px;
+      }
+      .footer-links button:hover {
+        color: var(--accent);
+        background: var(--accent-soft);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="popup">
+      <header class="header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+              <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+              <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
+              <path d="M8 20H6a2 2 0 0 1-2-2v-2" />
+              <rect x="8" y="8" width="8" height="8" rx="2" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">ClickSite</div>
+          </div>
+          <span class="badge badge-wasm">WASM</span>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-ghost btn-icon" id="btn-history" title="Capture History">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+          </button>
+          <button class="btn btn-ghost btn-icon" id="btn-options" title="Options">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="error-box" class="alert hidden"></div>
+
+      <section id="actions-card" class="hero-card">
+        <button id="btn-full" class="btn btn-primary capture-btn">
+          <span class="capture-btn-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="12" y1="18" x2="12" y2="12" />
+              <polyline points="9 15 12 18 15 15" />
+            </svg>
+            <span>Capture Full Page</span>
+          </span>
+          <span class="kbd">Alt+Shift+P</span>
+        </button>
+
+        <div class="quick-grid">
+          <button id="btn-visible" class="btn btn-secondary quick-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+              <line x1="12" y1="17" x2="12" y2="21" />
+            </svg>
+            Visible Area
+          </button>
+          <button id="btn-region" class="btn btn-secondary quick-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2v14a2 2 0 0 0 2 2h14" />
+              <path d="M18 22V8a2 2 0 0 0-2-2H2" />
+            </svg>
+            Select Region
+          </button>
+        </div>
+      </section>
+
+      <section id="progress-card" class="progress-card hidden">
+        <div class="progress-top">
+          <div class="progress-title">
+            <span class="pulse-dot"></span>
+            <span id="progress-message">Capturing page…</span>
+          </div>
+          <span class="badge badge-muted tabular" id="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div class="progress-meta">
+          <span class="tabular" id="progress-steps">Preparing…</span>
+          <button id="btn-cancel" class="btn btn-danger btn-sm">Cancel</button>
+        </div>
+      </section>
+
+      <section id="recent-section" class="hidden" style="display: flex; flex-direction: column; gap: 6px;">
+        <div class="section-label">
+          <span>Recent Captures</span>
+          <button id="btn-see-all" style="font-size:11px;color:var(--accent);font-weight:600;">See all</button>
+        </div>
+        <div id="recent-list" class="recent-list"></div>
+      </section>
+
+      <footer class="footer">
+        <span>100% local · Open Source</span>
+        <div class="footer-links">
+          <button id="footer-options">Options</button>
+          <button id="footer-history">Gallery</button>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

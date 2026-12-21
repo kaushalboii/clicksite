@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+
+      - name: Lint Rust/WASM engine
+        run: cargo clippy --manifest-path engine/Cargo.toml --all-targets -- -D warnings
+
+      - name: Build unpacked extension (Rust/WASM + dist/)
+        run: npm run build
+
+      - name: Run Rust unit tests & Node WASM integration tests
+        run: npm test
+
+      - name: Check JS syntax & manifest JSON
+        run: |
+          python3 -m json.tool dist/manifest.json > /dev/null
+          for f in $(find src -name '*.js'); do
+            node --check "$f"
+          done
+
+      - name: Package unpacked extension zip
+        run: (cd dist && zip -r ../clicksite-extension.zip .)
+
+      - name: Upload extension artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: clicksite-extension
+          path: clicksite-extension.zip

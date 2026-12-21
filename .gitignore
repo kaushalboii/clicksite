@@ -1,0 +1,15 @@
+# Build artifacts
+dist/
+engine/target/
+*.wasm.map
+
+# Dependencies & OS
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+
+# Generated package zips
+*.zip
+*.crx
+*.pem

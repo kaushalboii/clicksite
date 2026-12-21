@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClickSite Gallery</title>
+    <link rel="stylesheet" href="../ui/styles.css" />
+    <style>
+      body {
+        min-height: 100vh;
+        background: var(--bg);
+      }
+      .topbar {
+        position: sticky;
+        top: 0;
+        height: 60px;
+        background: var(--bg-glass);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px;
+        z-index: 20;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 16px;
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 26px 24px 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .search-input {
+        width: 320px;
+        max-width: 100%;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 16px;
+      }
+      .cap-card {
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: var(--shadow-sm);
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+      .cap-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--accent);
+        box-shadow: var(--shadow-md);
+      }
+      .thumb-wrap {
+        aspect-ratio: 16 / 10;
+        background: var(--bg-subtle);
+        overflow: hidden;
+        cursor: pointer;
+        border-bottom: 1px solid var(--border);
+      }
+      .thumb-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top;
+        display: block;
+      }
+      .cap-body {
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .cap-title {
+        font-weight: 650;
+        font-size: 13.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        cursor: pointer;
+      }
+      .cap-meta {
+        font-size: 11.5px;
+        color: var(--text-muted);
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .cap-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px 12px;
+        gap: 6px;
+      }
+      .empty {
+        background: var(--bg-elevated);
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-lg);
+        padding: 64px 24px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        color: var(--text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+            <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+            <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
+            <path d="M8 20H6a2 2 0 0 1-2-2v-2" />
+            <rect x="8" y="8" width="8" height="8" rx="2" />
+          </svg>
+        </div>
+        <span>ClickSite Gallery</span>
+        <span class="badge badge-muted tabular" id="count-badge">0</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button id="btn-options" class="btn btn-secondary btn-sm">Options</button>
+        <button id="btn-clear" class="btn btn-danger btn-sm">Clear All</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="toolbar">
+        <input id="search-input" class="input search-input" type="search" placeholder="Search by title or domain…" />
+        <select id="filter-mode" class="select">
+          <option value="all">All modes</option>
+          <option value="full">Full page</option>
+          <option value="visible">Visible area</option>
+          <option value="region">Region</option>
+        </select>
+      </div>
+
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty hidden">
+        <div style="font-size:16px;font-weight:650;color:var(--text);">No captures yet</div>
+        <div style="font-size:13px;max-width:340px;">Click the ClickSite icon in your browser toolbar or press <strong>Alt+Shift+P</strong> to capture your first full-page screenshot.</div>
+      </div>
+    </main>
+
+    <div id="toast" class="toast"></div>
+    <script type="module" src="history.js"></script>
+  </body>
+</html>

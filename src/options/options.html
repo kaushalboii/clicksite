@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClickSite Options</title>
+    <link rel="stylesheet" href="../ui/styles.css" />
+    <style>
+      body {
+        min-height: 100vh;
+        background: var(--bg);
+      }
+      .shell {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 32px 24px 64px;
+        display: grid;
+        grid-template-columns: 230px minmax(0, 1fr);
+        gap: 28px;
+      }
+      .sidebar {
+        position: sticky;
+        top: 28px;
+        align-self: start;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .brand-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 6px;
+      }
+      .brand-title {
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .brand-sub {
+        font-size: 11.5px;
+        color: var(--text-muted);
+      }
+      .nav {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 10px;
+        color: var(--text-secondary);
+        font-weight: 500;
+        font-size: 13.5px;
+        text-align: left;
+        transition: background 0.14s ease, color 0.14s ease;
+      }
+      .nav-item:hover {
+        background: var(--bg-subtle);
+        color: var(--text);
+      }
+      .nav-item.active {
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .content {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .page-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .page-head h1 {
+        margin: 0;
+        font-size: 22px;
+        letter-spacing: -0.025em;
+      }
+      .card {
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
+      }
+      .card-head {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+      }
+      .card-head h2 {
+        margin: 0;
+        font-size: 14.5px;
+      }
+      .card-head p {
+        margin: 3px 0 0;
+        font-size: 12.5px;
+        color: var(--text-muted);
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 15px 20px;
+        border-bottom: 1px solid var(--border);
+      }
+      .row:last-child {
+        border-bottom: none;
+      }
+      .row-label {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .row-title {
+        font-weight: 600;
+        font-size: 13.5px;
+      }
+      .row-desc {
+        font-size: 12px;
+        color: var(--text-muted);
+        max-width: 440px;
+      }
+      .row-control {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+      .preview-box {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12.5px;
+        color: var(--accent);
+        word-break: break-all;
+      }
+      .token-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .token-pill {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-strong);
+        color: var(--text-secondary);
+        cursor: pointer;
+      }
+      .token-pill:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .bench-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .stat-tile {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      .stat-k {
+        font-size: 11px;
+        color: var(--text-muted);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .stat-v {
+        font-size: 18px;
+        font-weight: 700;
+        margin-top: 4px;
+      }
+      .privacy-banner {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 18px;
+        background: var(--success-soft);
+        border: 1px solid rgba(16, 185, 129, 0.25);
+        border-radius: var(--radius-md);
+        color: var(--success);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      @media (max-width: 780px) {
+        .shell {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          position: static;
+        }
+        .bench-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand-row">
+          <div class="brand-mark">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+              <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+              <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
+              <path d="M8 20H6a2 2 0 0 1-2-2v-2" />
+              <rect x="8" y="8" width="8" height="8" rx="2" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">ClickSite</div>
+            <div class="brand-sub">Open Source · v1.0.0</div>
+          </div>
+        </div>
+
+        <nav class="nav" id="settings-nav">
+          <button class="nav-item active" data-tab="general">General</button>
+          <button class="nav-item" data-tab="capture">Capture Engine</button>
+          <button class="nav-item" data-tab="pdf">PDF Export</button>
+          <button class="nav-item" data-tab="files">Files &amp; Naming</button>
+          <button class="nav-item" data-tab="storage">Storage &amp; Privacy</button>
+          <button class="nav-item" data-tab="engine">Rust/WASM &amp; About</button>
+        </nav>
+
+        <div style="display:flex;flex-direction:column;gap:8px;padding:0 6px;">
+          <button id="btn-open-gallery" class="btn btn-secondary btn-sm">Open Capture Gallery</button>
+          <button id="btn-shortcuts" class="btn btn-ghost btn-sm">Keyboard Shortcuts</button>
+        </div>
+      </aside>
+
+      <main class="content">
+        <div class="page-head">
+          <h1 id="tab-heading">General</h1>
+          <span class="badge badge-success" id="save-pill">All changes saved</span>
+        </div>
+
+        <!-- GENERAL -->
+        <section class="tab-panel" data-panel="general">
+          <div class="card">
+            <div class="card-head">
+              <h2>Appearance &amp; Behavior</h2>
+              <p>Customize how ClickSite looks and behaves right after you capture a page.</p>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Theme</span>
+                <span class="row-desc">Follow system appearance or force light/dark mode across all ClickSite pages.</span>
+              </div>
+              <div class="row-control">
+                <select id="opt-theme" class="select">
+                  <option value="system">System default</option>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Default export format</span>
+                <span class="row-desc">Format used when auto-downloading or saving quickly.</span>
+              </div>
+              <div class="row-control">
+                <select id="opt-defaultFormat" class="select">
+                  <option value="png">PNG (Lossless, sharpest text)</option>
+                  <option value="jpg">JPG (Smaller file size)</option>
+                  <option value="pdf">PDF (Multi-page document)</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">JPEG quality</span>
+                <span class="row-desc">Higher quality produces sharper captures with larger file sizes.</span>
+              </div>
+              <div class="row-control">
+                <input id="opt-jpegQuality" type="range" min="60" max="100" value="92" style="width:120px;accent-color:var(--accent);" />
+                <span id="val-jpegQuality" class="badge badge-muted tabular">92%</span>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">After capture completes</span>
+                <span class="row-desc">Open the built-in annotation editor or immediately download the file.</span>
+              </div>
+              <div class="row-control">
+                <select id="opt-autoAction" class="select">
+                  <option value="editor">Open in Editor</option>
+                  <option value="download">Open &amp; auto-download</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Save captures to local gallery</span>
+                <span class="row-desc">Keep recent captures in local IndexedDB for quick reopening and editing.</span>
+              </div>
+              <div class="row-control">
+                <label class="switch">
+                  <input id="opt-saveHistory" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Maximum history items</span>
+                <span class="row-desc">Older captures are automatically pruned when this limit is reached.</span>
+              </div>
+              <div class="row-control">
+                <input id="opt-maxHistoryItems" class="input tabular" type="number" min="5" max="200" style="width:88px;" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CAPTURE -->
+        <section class="tab-panel hidden" data-panel="capture">
+          <div class="card">
+            <div class="card-head">
+              <h2>Full-Page Capture Engine</h2>
+              <p>Fine-tune scrolling, sticky header suppression, and Rust/WASM seam alignment.</p>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Sticky &amp; fixed elements</span>
+                <span class="row-desc">Smart mode keeps top navbars on the first frame only and footers on the last frame only.</span>
+              </div>
+              <div class="row-control">
+                <select id="opt-stickyMode" class="select">
+                  <option value="smart">Smart (Recommended)</option>
+                  <option value="hide">Hide all fixed/sticky</option>
+                  <option value="keep">Leave untouched</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Hide scrollbars during capture</span>
+                <span class="row-desc">Temporarily hides scrollbars for cleaner edge-to-edge screenshots, then restores them.</span>
+              </div>
+              <div class="row-control">
+                <label class="switch">
+                  <input id="opt-hideScrollbars" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Detect inner scrollable containers</span>
+                <span class="row-desc">Automatically scrolls dashboard panels when the outer page body is locked.</span>
+              </div>
+              <div class="row-control">
+                <label class="switch">
+                  <input id="opt-detectInnerScroller" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Rust/WASM seam alignment</span>
+                <span class="row-desc">Captures a slight overlap between sections and aligns seams to the exact pixel using WASM.</span>
+              </div>
+              <div class="row-control">
+                <label class="switch">
+                  <input id="opt-wasmSeamAlign" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Extra settle delay</span>
+                <span class="row-desc">Wait extra milliseconds after each scroll for lazy images or web fonts to paint.</span>
+              </div>
+              <div class="row-control">
+                <input id="opt-extraScrollDelayMs" type="range" min="0" max="600" step="20" value="80" style="width:120px;accent-color:var(--accent);" />
+                <span id="val-extraScrollDelayMs" class="badge badge-muted tabular">80 ms</span>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Max page height limit</span>
+                <span class="row-desc">Safety limit (CSS pixels) to avoid exhausting browser memory on infinite-scroll feeds.</span>
+              </div>
+              <div class="row-control">
+                <input id="opt-maxCaptureHeightPx" class="input tabular" type="number" min="4000" max="120000" step="1000" style="width:110px;" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PDF -->
+        <section class="tab-panel hidden" data-panel="pdf">
+          <div class="card">
+            <div class="card-head">
+              <h2>PDF Export Defaults</h2>
+              <p>Generated locally in pure Rust/WebAssembly — zero third-party PDF libraries or servers.</p>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Paper size</span>
+                <span class="row-desc">Standard print pages automatically slice tall captures cleanly across pages.</span>
+              </div>
+              <div class="row-control">
+                <select id="opt-pdfPaperSize" class="select">
+                  <option value="a4">A4 (210 × 297 mm)</option>
+                  <option value="letter">US Letter (8.5 × 11 in)</option>
+                  <option value="legal">US Legal (8.5 × 14 in)</option>
+                  <option value="tabloid">Tabloid (11 × 17 in)</option>
+                  <option value="auto">Auto-fit to capture</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Orientation</span>
+                <span class="row-desc">Portrait fits articles and documentation; landscape fits wide dashboards.</span>
+              </div>
+              <div class="row-control">
+                <select id="opt-pdfOrientation" class="select">
+                  <option value="portrait">Portrait</option>
+                  <option value="landscape">Landscape</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Page margins</span>
+                <span class="row-desc">Choose whitespace around your screenshot on each PDF page.</span>
+              </div>
+              <div class="row-control">
+                <select id="opt-pdfMargin" class="select">
+                  <option value="none">None (Full bleed)</option>
+                  <option value="compact">Compact (18 pt)</option>
+                  <option value="standard">Standard (36 pt)</option>
+                  <option value="wide">Wide (54 pt)</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Include page footer</span>
+                <span class="row-desc">Adds subtle domain, capture date, and page numbering along the bottom margin.</span>
+              </div>
+              <div class="row-control">
+                <label class="switch">
+                  <input id="opt-pdfIncludeFooter" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FILES -->
+        <section class="tab-panel hidden" data-panel="files">
+          <div class="card">
+            <div class="card-head">
+              <h2>Files &amp; Naming</h2>
+              <p>Design your own filename template with dynamic tokens.</p>
+            </div>
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:10px;">
+              <div class="row-label">
+                <span class="row-title">Filename template</span>
+                <span class="row-desc">Click any token below to insert it into your template.</span>
+              </div>
+              <input id="opt-filenameTemplate" class="input" type="text" placeholder="{domain}-{date}-{time}" />
+              <div class="token-pills" id="token-pills">
+                <button type="button" class="token-pill" data-token="{title}">{title}</button>
+                <button type="button" class="token-pill" data-token="{domain}">{domain}</button>
+                <button type="button" class="token-pill" data-token="{date}">{date}</button>
+                <button type="button" class="token-pill" data-token="{time}">{time}</button>
+                <button type="button" class="token-pill" data-token="{timestamp}">{timestamp}</button>
+                <button type="button" class="token-pill" data-token="{mode}">{mode}</button>
+                <button type="button" class="token-pill" data-token="{width}">{width}</button>
+                <button type="button" class="token-pill" data-token="{height}">{height}</button>
+              </div>
+              <div class="preview-box" id="filename-preview">example.com-2026-12-21-15-20-00.png</div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Downloads subfolder</span>
+                <span class="row-desc">Save captures inside a subfolder in your Downloads directory (leave blank for root).</span>
+              </div>
+              <div class="row-control">
+                <input id="opt-downloadSubfolder" class="input" type="text" placeholder="ClickSite" style="width:180px;" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- STORAGE -->
+        <section class="tab-panel hidden" data-panel="storage">
+          <div class="privacy-banner">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <polyline points="9 12 11 14 15 10" />
+            </svg>
+            <span>ClickSite runs 100% locally in your browser. Zero remote servers, zero analytics, zero ads, minimal permissions.</span>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Local Storage &amp; Backups</h2>
+              <p>Manage saved screenshots and export/import your ClickSite settings.</p>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Saved captures</span>
+                <span class="row-desc" id="storage-summary">Calculating local IndexedDB usage…</span>
+              </div>
+              <div class="row-control">
+                <button id="btn-clear-history" class="btn btn-danger btn-sm">Clear All Captures</button>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Export / Import settings</span>
+                <span class="row-desc">Back up or share your preferences as a clean JSON file.</span>
+              </div>
+              <div class="row-control">
+                <button id="btn-export-settings" class="btn btn-secondary btn-sm">Export JSON</button>
+                <button id="btn-import-settings" class="btn btn-secondary btn-sm">Import JSON</button>
+                <input id="import-file" type="file" accept="application/json" class="hidden" />
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Reset all settings</span>
+                <span class="row-desc">Restore every ClickSite preference back to its default value.</span>
+              </div>
+              <div class="row-control">
+                <button id="btn-reset-settings" class="btn btn-secondary btn-sm">Restore Defaults</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ENGINE & ABOUT -->
+        <section class="tab-panel hidden" data-panel="engine">
+          <div class="card">
+            <div class="card-head">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <div>
+                  <h2>Rust / WebAssembly Engine</h2>
+                  <p>Zero-dependency Rust crate compiled to <code>wasm32-unknown-unknown</code> for native-speed image processing &amp; PDF assembly.</p>
+                </div>
+                <button id="btn-run-bench" class="btn btn-primary btn-sm">Run Benchmark</button>
+              </div>
+            </div>
+            <div style="padding:18px 20px;display:flex;flex-direction:column;gap:14px;">
+              <div class="bench-grid">
+                <div class="stat-tile">
+                  <div class="stat-k">Engine Status</div>
+                  <div class="stat-v" id="bench-status">—</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="stat-k">Seam Align</div>
+                  <div class="stat-v tabular" id="bench-overlap">—</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="stat-k">Auto-Trim</div>
+                  <div class="stat-v tabular" id="bench-trim">—</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="stat-k">3-Pass Blur</div>
+                  <div class="stat-v tabular" id="bench-blur">—</div>
+                </div>
+              </div>
+              <div id="bench-note" style="font-size:12px;color:var(--text-muted);">
+                Click <strong>Run Benchmark</strong> to test seam matching, auto-trim, and separable box blur on a 1280×240 RGBA frame directly inside Chrome's WebAssembly runtime.
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>About ClickSite</h2>
+              <p>Built as a clean, open-source MIT-licensed alternative for full-page screen capture &amp; annotation.</p>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">License</span>
+                <span class="row-desc">Free forever for personal and commercial use.</span>
+              </div>
+              <span class="badge badge-muted">MIT License</span>
+            </div>
+            <div class="row">
+              <div class="row-label">
+                <span class="row-title">Source Repository</span>
+                <span class="row-desc">Inspect, fork, or contribute on GitHub.</span>
+              </div>
+              <a class="btn btn-secondary btn-sm" href="https://github.com/kaushalboii/clicksite" target="_blank" rel="noopener noreferrer">View GitHub</a>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

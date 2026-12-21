@@ -1,0 +1,16 @@
+[package]
+name = "clicksite-engine"
+version = "1.0.0"
+edition = "2021"
+description = "High-performance image stitching, redaction, auto-trim, and PDF 1.4 assembly engine for ClickSite, compiled to WebAssembly."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
