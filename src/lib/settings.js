@@ -13,7 +13,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   hideScrollbars: true,
   detectInnerScroller: true,
   wasmSeamAlign: true,
-  maxCaptureHeightPx: 40000, // CSS pixels safety cap
+  maxCaptureHeightPx: 60000, // CSS pixels safety cap (prevents missing tall pages)
 
   // PDF Export
   pdfPaperSize: 'a4', // 'auto' | 'a4' | 'letter' | 'legal' | 'tabloid'

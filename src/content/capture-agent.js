@@ -123,11 +123,18 @@
       let show = false;
       if (stickyMode === 'hide') {
         show = false;
+      } else if (isFirst) {
+        // On frame 0, show everything except fixed bottom bars on multi-frame pages so
+        // sidebars, hero widgets, and top navbars are NEVER missing.
+        show = !(item.role === 'bottom' && !isLast);
+      } else if (isLast) {
+        // On the final frame, keep bottom bars visible; hide top/floating duplicates.
+        show = item.role === 'bottom';
+      } else if (item.pos === 'sticky' && item.role !== 'top') {
+        // Mid-page sticky section headers stay visible at their natural position.
+        show = true;
       } else {
-        // 'smart' mode: headers only on first frame, footers only on last frame.
-        if (item.role === 'top' && isFirst) show = true;
-        else if (item.role === 'bottom' && isLast) show = true;
-        else show = false;
+        show = false;
       }
 
       if (show) {
@@ -185,13 +192,55 @@
     if (style) style.remove();
   }
 
+  function forceEagerImages() {
+    const imgs = document.querySelectorAll('img[loading="lazy"]');
+    for (const img of imgs) {
+      img.setAttribute('loading', 'eager');
+    }
+  }
+
+  async function waitForVisibleImages(timeoutMs = 1200) {
+    const vh = window.innerHeight;
+    const vw = window.innerWidth;
+    const pending = [];
+    for (const img of document.images) {
+      if (img.complete && img.naturalWidth > 0) continue;
+      const r = img.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (r.bottom < -100 || r.top > vh + 200 || r.right < 0 || r.left > vw) continue;
+      pending.push(
+        new Promise((resolve) => {
+          const done = () => resolve();
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+        }),
+      );
+    }
+    if (!pending.length) return;
+    await Promise.race([
+      Promise.all(pending),
+      new Promise((r) => setTimeout(r, timeoutMs)),
+    ]);
+  }
+
   function getMetrics(target) {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     if (target.isWindow) {
       const el = document.scrollingElement || document.documentElement;
-      const totalWidth = Math.max(vw, el.scrollWidth, document.body?.scrollWidth || 0);
-      const totalHeight = Math.max(vh, el.scrollHeight, document.body?.scrollHeight || 0);
+      const totalWidth = Math.max(
+        vw,
+        el.scrollWidth,
+        document.documentElement.scrollWidth,
+        document.body?.scrollWidth || 0,
+      );
+      const totalHeight = Math.max(
+        vh,
+        el.scrollHeight,
+        document.documentElement.scrollHeight,
+        document.body?.scrollHeight || 0,
+        document.body?.offsetHeight || 0,
+      );
       return {
         scrollWidth: totalWidth,
         scrollHeight: totalHeight,
@@ -240,9 +289,13 @@
     const origY = target.isWindow ? window.scrollY : target.el.scrollTop;
     const stickyMode = options.stickyMode || 'smart';
     injectCaptureStyle(options.hideScrollbars !== false);
+    forceEagerImages();
     // Scroll to top before classifying fixed/sticky elements so positions match frame 0.
     setScroll(target, 0, 0);
     await rafWait(2);
+    if (document.fonts?.ready) {
+      await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 800))]);
+    }
     const fixedItems = classifyFixedElements();
     state = { target, origX, origY, fixedItems, stickyMode };
 
@@ -272,9 +325,12 @@
     applyFixedVisibility(state.fixedItems, state.stickyMode, isFirst, isLast);
     const pos = setScroll(state.target, x, y);
     await rafWait(2);
+    await waitForVisibleImages(1200);
     if (settleDelayMs > 0) {
       await new Promise((r) => setTimeout(r, settleDelayMs));
     }
+    // Re-read after paint/image decode so lazy-loaded height expansion is caught.
+    await rafWait(1);
     const metrics = getMetrics(state.target);
     return {
       ok: true,

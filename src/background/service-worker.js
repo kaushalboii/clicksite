@@ -258,7 +258,7 @@ async function captureFullPageMode(tab) {
     throw new Error(prep?.error || 'Could not inspect this page.');
   }
 
-  const maxH = settings.maxCaptureHeightPx || 40000;
+  const maxH = settings.maxCaptureHeightPx || 60000;
   let scrollHeight = Math.min(prep.scrollHeight, maxH);
   const viewportHeight = Math.max(100, prep.viewportHeight);
   const viewportWidth = Math.max(100, prep.viewportWidth);
@@ -266,7 +266,8 @@ async function captureFullPageMode(tab) {
   // Use slight overlap (~6%) so Rust/WASM seam alignment catches sub-pixel/lazy shifts.
   const overlapCss = settings.wasmSeamAlign ? Math.min(64, Math.max(24, Math.round(viewportHeight * 0.06))) : 0;
   const stepY = Math.max(80, viewportHeight - overlapCss);
-  let yPositions = buildYPositions(scrollHeight, viewportHeight, stepY);
+  const MAX_TILES = 200;
+  let yPositions = buildYPositions(scrollHeight, viewportHeight, stepY, MAX_TILES);
 
   const tiles = [];
   const truncated = prep.scrollHeight > maxH;
@@ -307,19 +308,19 @@ async function captureFullPageMode(tab) {
         throw new Error(scrollRes?.error || 'Scroll step failed.');
       }
 
-      // If lazy content expanded the page while scrolling, extend targets gracefully up to cap.
+      // If lazy content expanded the page while scrolling (even a few px at the footer!), capture it too.
       const newHeight = Math.min(scrollRes.scrollHeight || scrollHeight, maxH);
-      if (newHeight > scrollHeight + 40 && yPositions.length < 120) {
+      if (newHeight > scrollHeight + 2 && yPositions.length < MAX_TILES) {
         scrollHeight = newHeight;
         const maxY = Math.max(0, scrollHeight - viewportHeight);
         const lastScheduled = yPositions[yPositions.length - 1];
-        if (maxY > lastScheduled + 8) {
+        if (maxY > lastScheduled + 2) {
           let nextY = lastScheduled + stepY;
-          while (nextY < maxY && yPositions.length < 120) {
+          while (nextY < maxY && yPositions.length < MAX_TILES) {
             yPositions.push(nextY);
             nextY += stepY;
           }
-          if (yPositions[yPositions.length - 1] < maxY && yPositions.length < 120) {
+          if (yPositions[yPositions.length - 1] < maxY && yPositions.length < MAX_TILES) {
             yPositions.push(maxY);
           }
         }
@@ -382,16 +383,16 @@ async function captureFullPageMode(tab) {
   }, 1500);
 }
 
-function buildYPositions(scrollHeight, viewportHeight, stepY) {
+function buildYPositions(scrollHeight, viewportHeight, stepY, maxTiles = 200) {
   const maxY = Math.max(0, scrollHeight - viewportHeight);
   if (maxY <= 2) return [0];
   const positions = [0];
   let y = stepY;
-  while (y < maxY && positions.length < 120) {
+  while (y < maxY && positions.length < maxTiles) {
     positions.push(y);
     y += stepY;
   }
-  if (positions[positions.length - 1] < maxY && positions.length < 120) {
+  if (positions[positions.length - 1] < maxY && positions.length < maxTiles) {
     positions.push(maxY);
   }
   return positions;

@@ -18,8 +18,10 @@ import {
 } from '../lib/db.js';
 import { loadWasmEngine } from '../lib/wasm-engine.js';
 
-const MAX_CANVAS_HEIGHT = 28000; // Safe ceiling across desktop Chromium GPUs
+const MAX_CANVAS_HEIGHT = 24000; // Per-slice canvas cap so Chromium GPUs never blank out
 const PDF_SLICE_RATIO = 1.414; // Slice tall images gracefully into page-proportioned bands
+let extraSlices = []; // Stacked canvases holding everything beyond 24,000px (zero pixels dropped!)
+let totalFullHeight = 0;
 
 const loader = document.getElementById('loader');
 const loaderTitle = document.getElementById('loader-title');
@@ -109,25 +111,41 @@ function generateThumbnail(canvas) {
   return thumb.toDataURL('image/jpeg', 0.86);
 }
 
+function getAllCanvases() {
+  return [mainCanvas, ...extraSlices];
+}
+
+function clearExtraSlices() {
+  for (const c of extraSlices) c.remove();
+  extraSlices = [];
+}
+
 function updateDimsUi() {
-  dimsBadge.textContent = `${mainCanvas.width} × ${mainCanvas.height} px`;
-  document.getElementById('info-dims').textContent = `${mainCanvas.width} × ${mainCanvas.height} px`;
+  const fullH = totalFullHeight || mainCanvas.height;
+  const sliceNote = extraSlices.length ? ` (${extraSlices.length + 1} parts)` : '';
+  dimsBadge.textContent = `${mainCanvas.width} × ${fullH} px${sliceNote}`;
+  document.getElementById('info-dims').textContent = `${mainCanvas.width} × ${fullH} px${sliceNote}`;
   if (meta) {
     meta.width = mainCanvas.width;
-    meta.height = mainCanvas.height;
+    meta.height = fullH;
   }
 }
 
 function setZoom(nextZoom) {
   zoom = Math.max(0.1, Math.min(4, nextZoom));
   const dw = Math.round(mainCanvas.width * zoom);
-  const dh = Math.round(mainCanvas.height * zoom);
+  const fullH = totalFullHeight || mainCanvas.height;
+  const dh = Math.round(fullH * zoom);
   stage.style.width = `${dw}px`;
   stage.style.height = `${dh}px`;
   mainCanvas.style.width = `${dw}px`;
-  mainCanvas.style.height = `${dh}px`;
+  mainCanvas.style.height = `${Math.round(mainCanvas.height * zoom)}px`;
   overlayCanvas.style.width = `${dw}px`;
-  overlayCanvas.style.height = `${dh}px`;
+  overlayCanvas.style.height = `${Math.round(mainCanvas.height * zoom)}px`;
+  for (const c of extraSlices) {
+    c.style.width = `${dw}px`;
+    c.style.height = `${Math.round(c.height * zoom)}px`;
+  }
   zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
 }
 
@@ -281,14 +299,18 @@ async function stitchSession(session) {
       );
       wasmTimeMs += performance.now() - t0;
 
-      // Trust match if error is low or clearly plausible.
-      if (match.overlap > 0 && match.scoreMadX100 < 2400) {
+      // Only trust near-exact seam matches within ±24px of expected scroll delta so
+      // repeating cards/rows can NEVER swallow real content.
+      if (
+        match.overlap > 0 &&
+        match.scoreMadX100 <= 350 &&
+        Math.abs(match.overlap - expectedOverlap) <= 24
+      ) {
         actualOverlap = match.overlap;
       }
     }
 
     const advanceY = Math.max(1, tsh - actualOverlap);
-    const dy = totalH - (tsh - advanceY);
     drawPlacements.push({
       img,
       sx: tsx,
@@ -303,51 +325,79 @@ async function stitchSession(session) {
     prevCanvas.width = cropW;
     prevCanvas.height = tsh;
     prevCanvas.getContext('2d').drawImage(img, tsx, tsy, cropW, tsh, 0, 0, cropW, tsh);
-
-    if (totalH >= MAX_CANVAS_HEIGHT) {
-      totalH = Math.min(totalH, MAX_CANVAS_HEIGHT);
-      break;
-    }
-    void dy;
   }
 
-  const finalH = Math.min(totalH, MAX_CANVAS_HEIGHT);
+  // Render across 1 or more stacked lossless canvases so ZERO pixels are dropped on ultra-tall pages!
+  clearExtraSlices();
+  totalFullHeight = totalH;
+  const firstSliceH = Math.min(totalH, MAX_CANVAS_HEIGHT);
   mainCanvas.width = cropW;
-  mainCanvas.height = finalH;
+  mainCanvas.height = firstSliceH;
   overlayCanvas.width = cropW;
-  overlayCanvas.height = finalH;
+  overlayCanvas.height = firstSliceH;
   mainCtx.imageSmoothingEnabled = false;
   mainCtx.fillStyle = '#ffffff';
-  mainCtx.fillRect(0, 0, cropW, finalH);
+  mainCtx.fillRect(0, 0, cropW, firstSliceH);
+
+  const sliceList = [{ canvas: mainCanvas, ctx: mainCtx, y0: 0, h: firstSliceH }];
+  for (let y = MAX_CANVAS_HEIGHT; y < totalH; y += MAX_CANVAS_HEIGHT) {
+    const sh = Math.min(MAX_CANVAS_HEIGHT, totalH - y);
+    const c = document.createElement('canvas');
+    c.width = cropW;
+    c.height = sh;
+    c.style.display = 'block';
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, cropW, sh);
+    stage.appendChild(c);
+    extraSlices.push(c);
+    sliceList.push({ canvas: c, ctx, y0: y, h: sh });
+  }
 
   for (const p of drawPlacements) {
-    if (p.dy >= finalH) break;
-    const drawH = Math.min(p.sh, finalH - p.dy);
-    mainCtx.drawImage(p.img, p.sx, p.sy, p.sw, drawH, 0, p.dy, p.sw, drawH);
+    const pEnd = p.dy + p.sh;
+    for (const sl of sliceList) {
+      const sEnd = sl.y0 + sl.h;
+      const ovStart = Math.max(p.dy, sl.y0);
+      const ovEnd = Math.min(pEnd, sEnd);
+      if (ovEnd <= ovStart) continue;
+      const drawH = ovEnd - ovStart;
+      const srcOffset = ovStart - p.dy;
+      const dstY = ovStart - sl.y0;
+      sl.ctx.drawImage(p.img, p.sx, p.sy + srcOffset, p.sw, drawH, 0, dstY, p.sw, drawH);
+    }
   }
 
   if (!wasmTimeMs && wasm) {
     wasmTimeMs = Math.max(0.1, performance.now() - wasmStart);
   }
-  return { wasmMs: wasmTimeMs, width: cropW, height: finalH, tileCount: tiles.length };
+  return { wasmMs: wasmTimeMs, width: cropW, height: totalH, tileCount: tiles.length };
 }
 
 async function persistCurrentCapture(isNew = false) {
   if (!meta) return;
   try {
-    const blob = await canvasToBlob(mainCanvas, 'image/png');
+    const canvases = getAllCanvases();
+    const blobs = [];
+    let byteSize = 0;
+    for (const c of canvases) {
+      const b = await canvasToBlob(c, 'image/png');
+      blobs.push(b);
+      byteSize += b.size;
+    }
     const thumb = generateThumbnail(mainCanvas);
     meta.thumbnail = thumb;
-    meta.byteSize = blob.size;
+    meta.byteSize = byteSize;
     meta.width = mainCanvas.width;
-    meta.height = mainCanvas.height;
+    meta.height = totalFullHeight || mainCanvas.height;
     meta.updatedAt = Date.now();
     if (isNew) {
       if (settings.saveHistory) {
-        await saveCapture(meta, [blob], settings.maxHistoryItems);
+        await saveCapture(meta, blobs, settings.maxHistoryItems);
       }
     } else if (settings.saveHistory) {
-      await updateCaptureImage(meta.id, [blob], {
+      await updateCaptureImage(meta.id, blobs, {
         title: meta.title,
         thumbnail: meta.thumbnail,
         byteSize: meta.byteSize,
@@ -405,6 +455,7 @@ function restoreSnapshot(snap) {
   overlayCanvas.width = snap.width;
   overlayCanvas.height = snap.height;
   mainCtx.putImageData(snap.data, 0, 0);
+  totalFullHeight = mainCanvas.height + extraSlices.reduce((acc, c) => acc + c.height, 0);
   updateDimsUi();
   setZoom(zoom);
   schedulePersist();
@@ -628,6 +679,7 @@ function applyCropRect(r) {
   cropRect = null;
   cropBar.classList.add('hidden');
   clearOverlay();
+  totalFullHeight = mainCanvas.height + extraSlices.reduce((acc, c) => acc + c.height, 0);
   updateDimsUi();
   setZoom(zoom);
   schedulePersist();
@@ -887,13 +939,39 @@ async function triggerDownloadUrl(url, filename) {
 
 async function exportImage(ext = 'png') {
   const mime = ext === 'jpg' ? 'image/jpeg' : 'image/png';
-  const quality = (settings?.jpegQuality || 92) / 100;
-  const blob = await canvasToBlob(mainCanvas, mime, quality);
-  const url = URL.createObjectURL(blob);
-  const filename = formatFilename(settings?.filenameTemplate, { ...meta, width: mainCanvas.width, height: mainCanvas.height }, ext);
-  await triggerDownloadUrl(url, filename);
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-  showToast(`Saved ${filename} (${formatBytes(blob.size)})`);
+  const quality = (settings?.jpegQuality || 96) / 100;
+  const canvases = getAllCanvases();
+  let totalBytes = 0;
+
+  if (canvases.length === 1) {
+    const blob = await canvasToBlob(canvases[0], mime, quality);
+    totalBytes = blob.size;
+    const url = URL.createObjectURL(blob);
+    const filename = formatFilename(
+      settings?.filenameTemplate,
+      { ...meta, width: canvases[0].width, height: canvases[0].height },
+      ext,
+    );
+    await triggerDownloadUrl(url, filename);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    showToast(`Saved ${filename} (${formatBytes(totalBytes)})`);
+  } else {
+    // Export every stacked slice cleanly so zero pixels are ever lost on ultra-tall pages!
+    const baseName = formatFilename(
+      settings?.filenameTemplate,
+      { ...meta, width: mainCanvas.width, height: totalFullHeight || mainCanvas.height },
+      ext,
+    ).replace(new RegExp(`\\.${ext}$`, 'i'), '');
+    for (let i = 0; i < canvases.length; i += 1) {
+      const blob = await canvasToBlob(canvases[i], mime, quality);
+      totalBytes += blob.size;
+      const url = URL.createObjectURL(blob);
+      const partName = `${baseName}-part-${i + 1}-of-${canvases.length}.${ext}`;
+      await triggerDownloadUrl(url, partName);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    showToast(`Saved ${canvases.length} lossless parts (${formatBytes(totalBytes)})`);
+  }
 }
 
 async function copyPngToClipboard() {
@@ -922,44 +1000,46 @@ async function exportPdf(pdfOpts) {
     ? `${extractDomain(meta?.url || '')}  ·  ${new Date(meta?.createdAt || Date.now()).toLocaleDateString()}`
     : '';
 
-  const pageSlices = [];
-  if (autoFitPage) {
-    // Slice only if taller than JPEG max comfort height (~10,000px per page).
-    const maxSliceH = 10000;
-    for (let y = 0; y < mainCanvas.height; y += maxSliceH) {
-      const sh = Math.min(maxSliceH, mainCanvas.height - y);
-      pageSlices.push({ y, h: sh });
-    }
-  } else {
-    const availW = Math.max(72, widthPt - marginPt * 2);
-    const availH = Math.max(72, heightPt - marginPt * 2 - (footerText ? 18 : 0));
-    const sliceRatio = availH / availW;
-    const sliceH = Math.max(200, Math.round(mainCanvas.width * sliceRatio));
-    for (let y = 0; y < mainCanvas.height; y += sliceH) {
-      const sh = Math.min(sliceH, mainCanvas.height - y);
-      pageSlices.push({ y, h: sh });
-    }
-  }
-
+  const canvases = getAllCanvases();
+  const fullH = totalFullHeight || mainCanvas.height;
   const sliceCanvas = document.createElement('canvas');
   const sliceCtx = sliceCanvas.getContext('2d');
+  sliceCtx.imageSmoothingEnabled = false;
   const pages = [];
+  const pdfJpegQ = Math.min(0.98, Math.max(0.88, (settings?.jpegQuality || 96) / 100));
 
-  for (const s of pageSlices) {
-    sliceCanvas.width = mainCanvas.width;
-    sliceCanvas.height = s.h;
-    sliceCtx.fillStyle = '#ffffff';
-    sliceCtx.fillRect(0, 0, sliceCanvas.width, s.h);
-    sliceCtx.drawImage(mainCanvas, 0, s.y, mainCanvas.width, s.h, 0, 0, mainCanvas.width, s.h);
-    const pdfJpegQ = Math.min(0.98, Math.max(0.88, (settings?.jpegQuality || 96) / 100));
-    const jpegBlob = await canvasToBlob(sliceCanvas, 'image/jpeg', pdfJpegQ);
-    const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
-    pages.push({
-      jpegBytes,
-      width: sliceCanvas.width,
-      height: s.h,
-      footer: footerText,
-    });
+  for (const srcCanvas of canvases) {
+    const pageSlices = [];
+    if (autoFitPage) {
+      const maxSliceH = 10000;
+      for (let y = 0; y < srcCanvas.height; y += maxSliceH) {
+        pageSlices.push({ y, h: Math.min(maxSliceH, srcCanvas.height - y) });
+      }
+    } else {
+      const availW = Math.max(72, widthPt - marginPt * 2);
+      const availH = Math.max(72, heightPt - marginPt * 2 - (footerText ? 18 : 0));
+      const sliceRatio = availH / availW;
+      const sliceH = Math.max(200, Math.round(srcCanvas.width * sliceRatio));
+      for (let y = 0; y < srcCanvas.height; y += sliceH) {
+        pageSlices.push({ y, h: Math.min(sliceH, srcCanvas.height - y) });
+      }
+    }
+
+    for (const s of pageSlices) {
+      sliceCanvas.width = srcCanvas.width;
+      sliceCanvas.height = s.h;
+      sliceCtx.fillStyle = '#ffffff';
+      sliceCtx.fillRect(0, 0, sliceCanvas.width, s.h);
+      sliceCtx.drawImage(srcCanvas, 0, s.y, srcCanvas.width, s.h, 0, 0, srcCanvas.width, s.h);
+      const jpegBlob = await canvasToBlob(sliceCanvas, 'image/jpeg', pdfJpegQ);
+      const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+      pages.push({
+        jpegBytes,
+        width: sliceCanvas.width,
+        height: s.h,
+        footer: footerText,
+      });
+    }
   }
 
   const pdfBytes = wasm.buildPdf({
@@ -973,7 +1053,7 @@ async function exportPdf(pdfOpts) {
 
   const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
   const url = URL.createObjectURL(pdfBlob);
-  const filename = formatFilename(settings?.filenameTemplate, { ...meta, width: mainCanvas.width, height: mainCanvas.height }, 'pdf');
+  const filename = formatFilename(settings?.filenameTemplate, { ...meta, width: mainCanvas.width, height: fullH }, 'pdf');
   await triggerDownloadUrl(url, filename);
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   showToast(`Exported ${pages.length}-page PDF (${formatBytes(pdfBlob.size)}) in ${(performance.now() - t0).toFixed(0)}ms`);
@@ -1223,14 +1303,33 @@ window.addEventListener('keydown', (e) => {
       loaderSub.textContent = 'Reading from local IndexedDB';
       const saved = await getCapture(captureId);
       if (!saved || !saved.blobs.length) throw new Error('Saved capture not found.');
-      const blobUrl = URL.createObjectURL(saved.blobs[0]);
-      const img = await loadImage(blobUrl);
-      URL.revokeObjectURL(blobUrl);
-      mainCanvas.width = img.width;
-      mainCanvas.height = img.height;
-      overlayCanvas.width = img.width;
-      overlayCanvas.height = img.height;
-      mainCtx.drawImage(img, 0, 0);
+      clearExtraSlices();
+      let sumH = 0;
+      for (let i = 0; i < saved.blobs.length; i += 1) {
+        const blobUrl = URL.createObjectURL(saved.blobs[i]);
+        const img = await loadImage(blobUrl);
+        URL.revokeObjectURL(blobUrl);
+        if (i === 0) {
+          mainCanvas.width = img.width;
+          mainCanvas.height = img.height;
+          overlayCanvas.width = img.width;
+          overlayCanvas.height = img.height;
+          mainCtx.imageSmoothingEnabled = false;
+          mainCtx.drawImage(img, 0, 0);
+        } else {
+          const c = document.createElement('canvas');
+          c.width = img.width;
+          c.height = img.height;
+          c.style.display = 'block';
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(img, 0, 0);
+          stage.appendChild(c);
+          extraSlices.push(c);
+        }
+        sumH += img.height;
+      }
+      totalFullHeight = sumH;
       meta = saved.meta;
       populateInspector();
       fitWidth();
