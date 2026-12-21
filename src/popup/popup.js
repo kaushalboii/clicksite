@@ -109,8 +109,8 @@ async function renderActiveTab() {
     isRestrictedTab = isRestricted(activeTabUrl);
 
     if (isRestrictedTab) {
-      captureLabel.textContent = 'Capture This Tab';
-      siteLine.textContent = 'Browser page · Uses screen picker';
+      captureLabel.textContent = 'Capture';
+      siteLine.textContent = 'Lossless 1:1 PNG';
       subActions.classList.add('hidden');
       errorBox.classList.add('hidden');
     } else if (isNewTabUrl(activeTabUrl)) {
@@ -166,13 +166,10 @@ async function renderRecent() {
   }
 }
 
-// One smart Capture button: handles normal pages, New Tab, and restricted tabs automatically!
+// One smart Capture button: always attempts direct capture first (instant 1-click!),
+// and automatically falls back to Chrome's native Screen Picker only if Chrome hard-blocks the tab.
 captureBtn.addEventListener('click', () => {
-  if (isRestrictedTab) {
-    openPage('screen');
-  } else {
-    triggerCapture('full');
-  }
+  triggerCapture('full');
 });
 document.getElementById('btn-visible').addEventListener('click', () => triggerCapture('visible'));
 document.getElementById('btn-region').addEventListener('click', () => triggerCapture('region'));

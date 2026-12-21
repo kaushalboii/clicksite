@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ClickSite — Full Page Screen Capture",
   "short_name": "ClickSite",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Fast, open-source full-page screenshot & editor extension powered by Rust/WebAssembly. Zero ads, zero tracking, 100% local.",
   "icons": {
     "16": "icons/icon16.png",

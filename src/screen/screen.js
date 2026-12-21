@@ -167,4 +167,8 @@ document.getElementById('btn-close').addEventListener('click', () => window.clos
 (async () => {
   const settings = await loadSettings();
   applyTheme(settings.theme);
+  // If opened as an automatic fallback (?auto=1), launch Chrome's picker immediately.
+  if (new URLSearchParams(location.search).get('auto') === '1') {
+    captureViaDisplayMedia();
+  }
 })();

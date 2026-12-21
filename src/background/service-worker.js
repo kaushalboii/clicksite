@@ -65,24 +65,6 @@ function isNewTabUrl(url = '') {
   );
 }
 
-function isCapturableUrl(url = '') {
-  if (!url) return false;
-  if (isNewTabUrl(url)) return true;
-  const blocked = [
-    'chrome://',
-    'chrome-extension://',
-    'edge://',
-    'about:',
-    'devtools://',
-    'view-source:',
-    'chrome-search://',
-    'https://chrome.google.com/webstore',
-    'https://chromewebstore.google.com',
-    'https://microsoftedge.microsoft.com/addons',
-  ];
-  return !blocked.some((prefix) => url.startsWith(prefix));
-}
-
 async function getActiveTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return tab || null;
@@ -409,24 +391,35 @@ async function startCapture(mode = 'full') {
     return { ok: false, error: 'No active browser tab found.' };
   }
 
-  if (!isCapturableUrl(tab.url)) {
-    const err =
-      tab.url?.startsWith('chrome-extension://')
-        ? 'Switch to any website tab (e.g. github.com) to capture it.'
-        : 'Chrome blocks extensions on internal browser pages and the Web Store.';
-    setState({ status: 'error', error: err, message: err, url: tab.url || '' });
-    return { ok: false, error: err };
-  }
+  const url = tab.url || '';
+  const isLikelyRestricted =
+    !url ||
+    url.startsWith('chrome://') ||
+    url.startsWith('chrome-extension://') ||
+    url.startsWith('extension://') ||
+    url.startsWith('edge://') ||
+    url.startsWith('about:') ||
+    url.startsWith('devtools://') ||
+    url.startsWith('view-source:') ||
+    url.startsWith('chrome-search://') ||
+    url.startsWith('https://chrome.google.com/webstore') ||
+    url.startsWith('https://chromewebstore.google.com') ||
+    url.startsWith('https://microsoftedge.microsoft.com/addons');
 
   try {
     if (mode === 'visible') {
       await captureVisibleMode(tab);
-    } else if (isNewTabUrl(tab.url)) {
-      // Chrome blocks scripting injection on New Tab, but allows visible screenshot capture via activeTab.
-      if (mode === 'region') {
-        setState({ status: 'error', error: 'Region drag overlay is disabled on New Tab — capturing full visible viewport instead.' });
+    } else if (isNewTabUrl(url) || isLikelyRestricted) {
+      // First try direct 1-click captureVisibleTab (works on New Tab and several internal pages!).
+      // If Chrome hard-blocks it, seamlessly open the Screen Picker with auto=1.
+      try {
+        await captureVisibleMode(tab);
+      } catch {
+        setState({ status: 'idle', progress: 0, message: '', error: '' });
+        await chrome.tabs.create({
+          url: chrome.runtime.getURL('src/screen/screen.html?auto=1'),
+        });
       }
-      await captureVisibleMode(tab);
     } else if (mode === 'region') {
       await startRegionMode(tab);
     } else {
@@ -434,8 +427,8 @@ async function startCapture(mode = 'full') {
     }
     return { ok: true };
   } catch (err) {
-    const msg = friendlyCaptureError(err, tab.url);
-    setState({ status: 'error', error: msg, message: msg });
+    const msg = friendlyCaptureError(err, url);
+    setState({ status: 'error', error: msg, message: msg, url });
     return { ok: false, error: msg };
   }
 }
