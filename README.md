@@ -3,11 +3,14 @@
 </p>
 
 <p align="center">
+  <a href="https://kaushalboii.github.io/clicksite/"><img src="https://img.shields.io/badge/website-live%203D%20site-0A0A0A?style=flat-square" alt="Live Website" /></a>
   <a href="https://github.com/kaushalboii/clicksite/releases/latest"><img src="https://img.shields.io/github/v/release/kaushalboii/clicksite?style=flat-square&color=0A0A0A&label=release" alt="Latest Release" /></a>
   <a href="https://github.com/kaushalboii/clicksite/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/kaushalboii/clicksite/ci.yml?style=flat-square&color=0A0A0A&label=ci" alt="CI Status" /></a>
   <img src="https://img.shields.io/badge/core-Rust%20%2F%20WASM-0A0A0A?style=flat-square" alt="Rust/WASM" />
   <img src="https://img.shields.io/badge/license-MIT-0A0A0A?style=flat-square" alt="MIT License" />
 </p>
+
+**Website:** [kaushalboii.github.io/clicksite](https://kaushalboii.github.io/clicksite/) · **Download:** [Latest Release `.zip`](https://github.com/kaushalboii/clicksite/releases/latest/download/clicksite-extension.zip)
 
 Open-source full-page screenshot extension for Chrome, Edge, Brave, and Arc. No ads, no paywalled editor, no telemetry, and no broad `"Read your browsing history"` permission.
 

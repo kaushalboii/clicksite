@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClickSite — Optical-Grade Full Page Screen Capture (Rust / WASM)</title>
+    <meta
+      name="description"
+      content="Open-source Chrome extension for lossless 1:1 full-page screenshots, built-in editing, and PDF 1.4 export powered by a 67 KB zero-dependency Rust/WebAssembly core."
+    />
+    <meta property="og:title" content="ClickSite — Full Page Capture in Rust & WebAssembly" />
+    <meta
+      property="og:description"
+      content="Zero ads. Zero tracking. One click. Built in pure Rust/WASM for Chrome, Edge, Brave, and Arc."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+
+    <!-- Floating Glass Pill Navigation -->
+    <div class="nav-wrap">
+      <nav class="nav" aria-label="Primary">
+        <a class="nav-brand" href="#top">
+          <span class="logo-sq" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+              <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+              <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
+              <path d="M8 20H6a2 2 0 0 1-2-2v-2" />
+              <rect x="8" y="8" width="8" height="8" rx="2" />
+            </svg>
+          </span>
+          ClickSite
+        </a>
+        <div class="nav-links">
+          <a href="#features">Architecture</a>
+          <a href="#simulator">Simulator</a>
+          <a href="#install">Install</a>
+          <a href="https://github.com/kaushalboii/clicksite" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+        <a
+          class="nav-cta"
+          href="https://github.com/kaushalboii/clicksite/releases/latest/download/clicksite-extension.zip"
+        >
+          Download v2.0
+        </a>
+      </nav>
+    </div>
+
+    <!-- HERO WITH INTERACTIVE 3D LAYERED STAGE -->
+    <header class="hero" id="top">
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          Open Source · Rust / WASM · Chrome Extension
+        </div>
+
+        <h1>Capture the entire web in one crisp dimension.</h1>
+        <p class="hero-sub">
+          An optical-grade, zero-tracking Chrome extension that scrolls, aligns, and exports lossless <strong>1:1 PNG</strong>, PDF 1.4, WebP, JPG, and SVG — powered by a 67.6 KB Rust/WebAssembly engine.
+        </p>
+
+        <div class="hero-actions">
+          <a
+            class="btn-3d btn-3d-light"
+            href="https://github.com/kaushalboii/clicksite/releases/latest/download/clicksite-extension.zip"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Download Extension (.zip)
+          </a>
+          <a class="btn-3d btn-3d-ghost" href="https://github.com/kaushalboii/clicksite" target="_blank" rel="noopener noreferrer">
+            View Source on GitHub
+          </a>
+        </div>
+
+        <div class="hero-meta">
+          <span>Chrome · Edge · Brave · Arc</span>
+          <span>·</span>
+          <span>MIT License</span>
+          <span>·</span>
+          <span>Default key: Alt+Shift+C</span>
+        </div>
+
+        <!-- INTERACTIVE 3D EXPLODED CAPTURE ENGINE -->
+        <div class="stage-wrap" id="stage-wrap" title="Move cursor or drag to orbit 3D layers">
+          <div class="stage-3d" id="stage-3d">
+            <div class="layer layer-grid"></div>
+
+            <div class="layer layer-wasm">
+              <div class="wasm-top">
+                <span>CLICKSITE_ENGINE.WASM</span>
+                <span>67.6 KB · ZERO DEPS</span>
+              </div>
+              <div class="wasm-bars">
+                <div class="wasm-stat">
+                  <small>SEAM ALIGN</small>
+                  <strong>1.25ms</strong>
+                </div>
+                <div class="wasm-stat">
+                  <small>AUTO-TRIM</small>
+                  <strong>0.15ms</strong>
+                </div>
+                <div class="wasm-stat">
+                  <small>3-PASS BLUR</small>
+                  <strong>5.05ms</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="layer layer-page">
+              <div class="mock-chrome">
+                <div class="mock-dots"><i></i><i></i><i></i></div>
+                <span>github.com/kaushalboii/clicksite</span>
+                <span>1:1 PNG</span>
+              </div>
+              <div class="mock-body">
+                <div class="mock-hero-line"></div>
+                <div class="mock-sub-line"></div>
+                <div class="mock-sub-line short"></div>
+                <div class="mock-cards">
+                  <div class="mock-card"><b></b><span></span></div>
+                  <div class="mock-card"><b></b><span></span></div>
+                  <div class="mock-card"><b></b><span></span></div>
+                </div>
+                <div class="scan-beam"></div>
+              </div>
+            </div>
+
+            <div class="layer layer-reticle">
+              <span class="corner tl"></span>
+              <span class="corner tr"></span>
+              <span class="corner bl"></span>
+              <span class="corner br"></span>
+              <span class="reticle-chip">LOCKED · LOSSLESS 1:1</span>
+            </div>
+
+            <div class="layer layer-popup">
+              <div class="mini-pop-head">
+                <span>ClickSite</span>
+                <span class="mono" style="font-size:9px;color:#8e8e9a;">⌥⇧C</span>
+              </div>
+              <div class="mini-pop-btn">Capture</div>
+              <div class="mini-pop-meta">FULL PAGE · 1:1 PNG</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-controls" role="group" aria-label="3D Layer View">
+          <button type="button" class="stage-pill active" data-view="default">Balanced 3D</button>
+          <button type="button" class="stage-pill" data-view="exploded">Explode Layers</button>
+          <button type="button" class="stage-pill" data-view="assembled">Assembled</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 3D BENTO ARCHITECTURE SECTION -->
+    <section class="paper-band" id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="section-kicker">01 · Precision Engineering</div>
+          <h2>Built like hardware. Runs inside Chrome.</h2>
+          <p>Everything you normally pay a monthly subscription for — editing, redaction, PDF generation, and local history — built free in Rust &amp; WebAssembly.</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="tilt-card span-7 reveal">
+            <div>
+              <span class="card-num">MODULE 01 / EXPORT STUDIO</span>
+              <h3>Export on your terms. 1:1 PNG by default.</h3>
+              <p>Pick your format, resolution scale, quality slider, and filename with live output dimensions and file size estimates before saving.</p>
+            </div>
+            <div>
+              <div class="format-pills" id="fmt-pills">
+                <button type="button" class="fmt-btn active" data-fmt="png">PNG 1:1</button>
+                <button type="button" class="fmt-btn" data-fmt="pdf">PDF 1.4</button>
+                <button type="button" class="fmt-btn" data-fmt="webp">WebP</button>
+                <button type="button" class="fmt-btn" data-fmt="jpg">JPG</button>
+                <button type="button" class="fmt-btn" data-fmt="svg">SVG</button>
+              </div>
+              <div class="format-readout" style="margin-top:12px;">
+                <span id="fmt-desc"><strong>Lossless 1:1 native pixels.</strong> Exact copy of your screen with zero blur or artifacts.</span>
+                <span class="mono" id="fmt-tag" style="font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:6px;background:#0a0a0c;color:#fff;">DEFAULT</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="tilt-card card-dark span-5 reveal">
+            <div>
+              <span class="card-num">MODULE 02 / PRIVACY</span>
+              <h3>Zero history access. Zero servers.</h3>
+              <p>Uses <code>activeTab</code> only — never triggers Chrome's <em>"Read your browsing history"</em> warning. Every pixel stays inside local IndexedDB.</p>
+            </div>
+            <div class="mono" style="font-size:11.5px;color:#d4d4dc;border-top:1px solid rgba(255,255,255,0.12);padding-top:14px;">
+              activeTab · scripting · storage · downloads
+            </div>
+          </article>
+
+          <article class="tilt-card span-4 reveal">
+            <div>
+              <span class="card-num">MODULE 03 / ZERO-MISS</span>
+              <h3>Nothing cut off.</h3>
+              <p>Stacked multi-slice canvases capture pages beyond 24,000 px, eager-load lazy images, preserve sidebars, and catch footer growth down to +2 px.</p>
+            </div>
+          </article>
+
+          <article class="tilt-card span-4 reveal">
+            <div>
+              <span class="card-num">MODULE 04 / EDITOR</span>
+              <h3>Free full studio.</h3>
+              <p>Crop, WASM auto-trim, rectangle, ellipse, arrow, line, pen, highlighter, text, numbered steps, blur, pixelate, and spotlight — all with undo/redo.</p>
+            </div>
+          </article>
+
+          <article class="tilt-card span-4 reveal">
+            <div>
+              <span class="card-num">MODULE 05 / RUST PDF</span>
+              <h3>Native PDF writer.</h3>
+              <p>Pure-Rust streaming PDF 1.4 generator embeds raw JPEG streams with exact byte-offset xref tables. Zero third-party PDF library bloat.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="metrics reveal">
+          <div class="metric-box">
+            <div class="metric-val mono">67.6<span style="font-size:18px;">KB</span></div>
+            <div class="metric-label">RUST / WASM BINARY</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val mono">1.25<span style="font-size:18px;">ms</span></div>
+            <div class="metric-label">SEAM ALIGNMENT</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val mono">0</div>
+            <div class="metric-label">EXTERNAL CRATES</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val mono">100%</div>
+            <div class="metric-label">LOCAL &amp; MIT FREE</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE 3D CAPTURE SIMULATOR -->
+    <section class="dark-band" id="simulator">
+      <div class="container">
+        <div class="sim-grid">
+          <div class="reveal">
+            <div class="section-kicker">02 · Live Simulation</div>
+            <h2 style="font-family:var(--font-display);font-size:clamp(30px,4.2vw,48px);margin:0;letter-spacing:-0.038em;line-height:1.05;">
+              Watch how ClickSite stitches a page seamlessly.
+            </h2>
+            <p style="color:var(--muted-dark);font-size:15.5px;margin:16px 0 26px;">
+              Each scrolled frame overlaps by ~6% so the Rust/WASM engine locks the exact pixel seam, hides repeated sticky headers, and outputs one sharp lossless file.
+            </p>
+            <button type="button" id="sim-run" class="btn-3d btn-3d-light">
+              Simulate Full-Page Capture
+            </button>
+            <div id="sim-log" class="sim-log">Idle — press simulate to step through 4 optical slices.</div>
+          </div>
+
+          <div class="sim-stage reveal">
+            <div class="sim-frame" id="sim-frame">
+              <div class="sim-slice" data-slice="0"><span>SLICE 01 · HEADER + HERO</span><span>0 – 840 px</span></div>
+              <div class="sim-slice" data-slice="1"><span>SLICE 02 · CONTENT GRID</span><span>790 – 1630 px</span></div>
+              <div class="sim-slice" data-slice="2"><span>SLICE 03 · LAZY MEDIA</span><span>1580 – 2420 px</span></div>
+              <div class="sim-slice" data-slice="3"><span>SLICE 04 · FOOTER LOCK</span><span>2370 – 3210 px</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTALL & DOWNLOAD SECTION -->
+    <section class="paper-band" id="install">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="section-kicker">03 · Get ClickSite</div>
+          <h2>Up and running in 30 seconds.</h2>
+          <p>Download the ready-to-load release zip built cleanly by GitHub Actions — or compile it yourself with one pure-Rust command.</p>
+        </div>
+
+        <div class="install-grid reveal">
+          <div class="step-card">
+            <span class="step-num">01</span>
+            <h3>Download &amp; Unzip</h3>
+            <p>Grab the latest packaged extension zip straight from GitHub Releases and extract it anywhere on your computer.</p>
+            <a
+              class="btn-3d btn-3d-dark"
+              style="height:42px;font-size:13px;margin-top:auto;"
+              href="https://github.com/kaushalboii/clicksite/releases/latest/download/clicksite-extension.zip"
+            >
+              Download clicksite-extension.zip
+            </a>
+          </div>
+
+          <div class="step-card">
+            <span class="step-num">02</span>
+            <h3>Open Extensions</h3>
+            <p>Visit <code>chrome://extensions</code> in Chrome, Edge, Brave, or Arc and toggle <strong>Developer mode</strong> on in the top right.</p>
+            <button type="button" class="btn-3d btn-3d-dark" id="copy-ext-url" style="height:42px;font-size:13px;margin-top:auto;">
+              Copy chrome://extensions
+            </button>
+          </div>
+
+          <div class="step-card">
+            <span class="step-num">03</span>
+            <h3>Load &amp; Capture</h3>
+            <p>Click <strong>Load unpacked</strong>, pick the unzipped folder, pin ClickSite, and press <strong>Alt+Shift+C</strong> on any page.</p>
+            <a
+              class="btn-3d"
+              style="height:42px;font-size:13px;margin-top:auto;background:var(--paper-subtle);border:1px solid var(--line-light-strong);"
+              href="https://github.com/kaushalboii/clicksite/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              All Releases →
+            </a>
+          </div>
+        </div>
+
+        <div class="code-bar reveal">
+          <span id="build-cmd">git clone https://github.com/kaushalboii/clicksite.git &amp;&amp; cd clicksite &amp;&amp; cargo run -p clicksite-builder -- all</span>
+          <button type="button" class="copy-chip" id="copy-build-cmd">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div style="display:flex;align-items:center;gap:10px;color:#ffffff;font-weight:650;">
+          <span class="logo-sq" style="width:24px;height:24px;border-radius:6px;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+              <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+              <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
+              <path d="M8 20H6a2 2 0 0 1-2-2v-2" />
+              <rect x="8" y="8" width="8" height="8" rx="2" />
+            </svg>
+          </span>
+          ClickSite <span class="mono" style="color:#7c7c88;font-size:11px;font-weight:500;">v2.0.0</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/kaushalboii/clicksite" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/kaushalboii/clicksite/releases/latest" target="_blank" rel="noopener noreferrer">Download</a>
+          <a href="https://github.com/kaushalboii/clicksite/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
