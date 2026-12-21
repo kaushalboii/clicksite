@@ -971,7 +971,25 @@ async function triggerDownloadUrl(url, filename) {
   }
 }
 
-async function exportImage(ext = 'png', overrideQuality = null) {
+function getScaledCanvas(srcCanvas, scaleMode = 'original') {
+  let factor = 1;
+  if (scaleMode === 'half') factor = 0.5;
+  else if (scaleMode === '1920' && srcCanvas.width > 1920) factor = 1920 / srcCanvas.width;
+  else if (scaleMode === '1280' && srcCanvas.width > 1280) factor = 1280 / srcCanvas.width;
+
+  if (Math.abs(factor - 1) < 0.001) return srcCanvas;
+
+  const out = document.createElement('canvas');
+  out.width = Math.max(1, Math.round(srcCanvas.width * factor));
+  out.height = Math.max(1, Math.round(srcCanvas.height * factor));
+  const ctx = out.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(srcCanvas, 0, 0, out.width, out.height);
+  return out;
+}
+
+async function exportImage(ext = 'png', overrideQuality = null, scaleMode = 'original', customFilename = '') {
   const mime =
     ext === 'jpg'
       ? 'image/jpeg'
@@ -980,28 +998,33 @@ async function exportImage(ext = 'png', overrideQuality = null) {
         : 'image/png';
   const quality =
     overrideQuality !== null ? overrideQuality : (settings?.jpegQuality || 98) / 100;
-  const canvases = getAllCanvases();
+  const canvases = getAllCanvases().map((c) => getScaledCanvas(c, scaleMode));
   let totalBytes = 0;
 
   if (canvases.length === 1) {
     const blob = await canvasToBlob(canvases[0], mime, quality);
     totalBytes = blob.size;
     const url = URL.createObjectURL(blob);
-    const filename = formatFilename(
-      settings?.filenameTemplate,
-      { ...meta, width: canvases[0].width, height: canvases[0].height },
-      ext,
-    );
+    const filename =
+      customFilename ||
+      formatFilename(
+        settings?.filenameTemplate,
+        { ...meta, width: canvases[0].width, height: canvases[0].height },
+        ext,
+      );
     await triggerDownloadUrl(url, filename);
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     showToast(`Saved ${filename} (${formatBytes(totalBytes)})`);
   } else {
     // Export every stacked slice cleanly so zero pixels are ever lost on ultra-tall pages!
-    const baseName = formatFilename(
-      settings?.filenameTemplate,
-      { ...meta, width: mainCanvas.width, height: totalFullHeight || mainCanvas.height },
-      ext,
-    ).replace(new RegExp(`\\.${ext}$`, 'i'), '');
+    const rawBase =
+      customFilename ||
+      formatFilename(
+        settings?.filenameTemplate,
+        { ...meta, width: mainCanvas.width, height: totalFullHeight || mainCanvas.height },
+        ext,
+      );
+    const baseName = rawBase.replace(new RegExp(`\\.${ext}$`, 'i'), '');
     for (let i = 0; i < canvases.length; i += 1) {
       const blob = await canvasToBlob(canvases[i], mime, quality);
       totalBytes += blob.size;
@@ -1026,10 +1049,10 @@ function escapeXml(str = '') {
  * Exports a valid SVG 1.1 document embedding lossless 1:1 PNG image data (full height, all slices).
  * Opens cleanly in Figma, Illustrator, browsers, GitHub READMEs, and Notion.
  */
-async function exportSvg() {
-  const canvases = getAllCanvases();
-  const w = mainCanvas.width;
-  const fullH = totalFullHeight || mainCanvas.height;
+async function exportSvg(scaleMode = 'original', customFilename = '') {
+  const canvases = getAllCanvases().map((c) => getScaledCanvas(c, scaleMode));
+  const w = canvases[0].width;
+  const fullH = canvases.reduce((sum, c) => sum + c.height, 0);
   let y = 0;
   const images = [];
   for (const c of canvases) {
@@ -1051,7 +1074,9 @@ async function exportSvg() {
 
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(blob);
-  const filename = formatFilename(settings?.filenameTemplate, { ...meta, width: w, height: fullH }, 'svg');
+  const filename =
+    customFilename ||
+    formatFilename(settings?.filenameTemplate, { ...meta, width: w, height: fullH }, 'svg');
   await triggerDownloadUrl(url, filename);
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   showToast(`Saved ${filename} (${formatBytes(blob.size)})`);
@@ -1060,9 +1085,10 @@ async function exportSvg() {
 /**
  * Exports a self-contained single-file offline HTML snapshot containing all lossless PNG slices.
  */
-async function exportStandaloneHtml() {
-  const canvases = getAllCanvases();
-  const fullH = totalFullHeight || mainCanvas.height;
+async function exportStandaloneHtml(scaleMode = 'original', customFilename = '') {
+  const canvases = getAllCanvases().map((c) => getScaledCanvas(c, scaleMode));
+  const w = canvases[0].width;
+  const fullH = canvases.reduce((sum, c) => sum + c.height, 0);
   const title = escapeXml(meta?.title || 'ClickSite Capture');
   const imgs = canvases
     .map((c) => `<img src="${c.toDataURL('image/png')}" alt="${title}" width="${c.width}" height="${c.height}" />`)
@@ -1088,7 +1114,9 @@ ${imgs}
 `;
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
-  const filename = formatFilename(settings?.filenameTemplate, { ...meta, width: mainCanvas.width, height: fullH }, 'html');
+  const filename =
+    customFilename ||
+    formatFilename(settings?.filenameTemplate, { ...meta, width: w, height: fullH }, 'html');
   await triggerDownloadUrl(url, filename);
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   showToast(`Saved ${filename} (${formatBytes(blob.size)})`);
@@ -1130,13 +1158,16 @@ async function exportPdf(pdfOpts) {
     ? `${extractDomain(meta?.url || '')}  ·  ${new Date(meta?.createdAt || Date.now()).toLocaleDateString()}`
     : '';
 
-  const canvases = getAllCanvases();
-  const fullH = totalFullHeight || mainCanvas.height;
+  const canvases = getAllCanvases().map((c) => getScaledCanvas(c, pdfOpts.scaleMode || 'original'));
+  const fullH = canvases.reduce((sum, c) => sum + c.height, 0);
   const sliceCanvas = document.createElement('canvas');
   const sliceCtx = sliceCanvas.getContext('2d');
   sliceCtx.imageSmoothingEnabled = false;
   const pages = [];
-  const pdfJpegQ = Math.min(1.0, Math.max(0.92, (settings?.jpegQuality || 98) / 100));
+  const pdfJpegQ = Math.min(
+    1.0,
+    Math.max(0.6, (pdfOpts.quality ?? settings?.jpegQuality ?? 98) / 100),
+  );
 
   for (const srcCanvas of canvases) {
     const pageSlices = [];
@@ -1183,7 +1214,9 @@ async function exportPdf(pdfOpts) {
 
   const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
   const url = URL.createObjectURL(pdfBlob);
-  const filename = formatFilename(settings?.filenameTemplate, { ...meta, width: mainCanvas.width, height: fullH }, 'pdf');
+  const filename =
+    pdfOpts.filename ||
+    formatFilename(settings?.filenameTemplate, { ...meta, width: canvases[0].width, height: fullH }, 'pdf');
   await triggerDownloadUrl(url, filename);
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   showToast(`Exported ${pages.length}-page PDF (${formatBytes(pdfBlob.size)}) in ${(performance.now() - t0).toFixed(0)}ms`);
@@ -1232,29 +1265,137 @@ document.getElementById('btn-zoom-fit').addEventListener('click', fitWidth);
 document.getElementById('btn-zoom-100')?.addEventListener('click', () => setZoom(1));
 document.getElementById('btn-copy').addEventListener('click', copyPngToClipboard);
 document.getElementById('btn-export-png').addEventListener('click', () => exportImage('png'));
-document.getElementById('btn-export-jpg').addEventListener('click', () => exportImage('jpg'));
 
-// Export Formats dropdown menu (SVG, WebP Lossless, WebP High, JPG, PDF, HTML, Data URL, Copy)
-const exportMenu = document.getElementById('export-menu');
-const exportMoreBtn = document.getElementById('btn-export-more');
-exportMoreBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  exportMenu.classList.toggle('hidden');
+// =========================================================================
+// Custom Export Studio Modal (live size estimate, scale, quality, filename)
+// =========================================================================
+
+const exportModal = document.getElementById('export-modal');
+const expFmtGrid = document.getElementById('exp-fmt-grid');
+const expScaleRow = document.getElementById('exp-scale-row');
+const expQualityField = document.getElementById('exp-quality-field');
+const expQuality = document.getElementById('exp-quality');
+const expQualityVal = document.getElementById('exp-quality-val');
+const expPdfFields = document.getElementById('exp-pdf-fields');
+const expFilename = document.getElementById('exp-filename');
+const expDims = document.getElementById('exp-dims');
+const expSize = document.getElementById('exp-size');
+const expDownloadBtn = document.getElementById('exp-download');
+
+let expFmt = 'png';
+let expScale = 'original';
+let expEstTimer = null;
+
+function syncExportUi() {
+  expFmtGrid.querySelectorAll('.fmt-card').forEach((c) => {
+    c.classList.toggle('active', c.dataset.fmt === expFmt);
+  });
+  expScaleRow.querySelectorAll('.scale-pill').forEach((p) => {
+    p.classList.toggle('active', p.dataset.scale === expScale);
+  });
+  const showQuality = ['webp', 'jpg', 'pdf'].includes(expFmt);
+  expQualityField.classList.toggle('hidden', !showQuality);
+  expPdfFields.classList.toggle('hidden', expFmt !== 'pdf');
+  expQualityVal.textContent =
+    expFmt === 'webp' && Number(expQuality.value) === 100
+      ? 'Lossless'
+      : `${expQuality.value}%`;
+  expDownloadBtn.textContent = `Download ${expFmt.toUpperCase()}`;
+
+  // Update extension on filename smoothly.
+  const current = expFilename.value.trim();
+  const base = current
+    ? current.replace(/\.(png|svg|webp|jpe?g|pdf|html)$/i, '')
+    : formatFilename(settings?.filenameTemplate, meta || {}, expFmt).replace(/\.[^.]+$/, '');
+  expFilename.value = `${base}.${expFmt}`;
+
+  // Compute exact output pixel dimensions.
+  const sample = getScaledCanvas(mainCanvas, expScale);
+  const ratio = sample.width / Math.max(1, mainCanvas.width);
+  const outH = Math.round((totalFullHeight || mainCanvas.height) * ratio);
+  const tag = expFmt === 'png' || (expFmt === 'webp' && Number(expQuality.value) === 100)
+    ? ' · Lossless'
+    : expFmt === 'svg'
+      ? ' · Lossless SVG'
+      : '';
+  expDims.textContent = `${sample.width} × ${outH} px${tag}`;
+
+  clearTimeout(expEstTimer);
+  expSize.textContent = 'Estimating…';
+  expEstTimer = setTimeout(async () => {
+    try {
+      const sliceCount = getAllCanvases().length;
+      const mime =
+        expFmt === 'jpg' || expFmt === 'pdf'
+          ? 'image/jpeg'
+          : expFmt === 'webp'
+            ? 'image/webp'
+            : 'image/png';
+      const q = Number(expQuality.value) / 100;
+      const blob = await canvasToBlob(sample, mime, q);
+      let est = blob.size * sliceCount;
+      if (expFmt === 'svg' || expFmt === 'html') est = Math.round(est * 1.34);
+      expSize.textContent = `~${formatBytes(est)}`;
+    } catch {
+      expSize.textContent = 'Ready';
+    }
+  }, 120);
+}
+
+function openExportModal() {
+  expFmt = 'png';
+  expScale = 'original';
+  expQuality.value = String(settings?.jpegQuality || 98);
+  document.getElementById('exp-pdf-paper').value = settings?.pdfPaperSize || 'a4';
+  document.getElementById('exp-pdf-orient').value = settings?.pdfOrientation || 'portrait';
+  document.getElementById('exp-pdf-margin').value = settings?.pdfMargin || 'compact';
+  document.getElementById('exp-pdf-footer').checked = settings?.pdfIncludeFooter !== false;
+  expFilename.value = formatFilename(settings?.filenameTemplate, meta || {}, expFmt);
+  syncExportUi();
+  exportModal.classList.remove('hidden');
+}
+
+document.getElementById('btn-open-export').addEventListener('click', openExportModal);
+document.getElementById('exp-close').addEventListener('click', () => exportModal.classList.add('hidden'));
+exportModal.addEventListener('click', (e) => {
+  if (e.target === exportModal) exportModal.classList.add('hidden');
 });
-document.addEventListener('click', () => exportMenu.classList.add('hidden'));
-exportMenu.addEventListener('click', async (e) => {
-  const btn = e.target.closest('[data-export]');
-  if (!btn) return;
-  exportMenu.classList.add('hidden');
-  const kind = btn.dataset.export;
-  if (kind === 'svg') await exportSvg();
-  else if (kind === 'webp-lossless') await exportImage('webp', 1.0);
-  else if (kind === 'webp') await exportImage('webp', 0.96);
-  else if (kind === 'jpg') await exportImage('jpg', 0.98);
-  else if (kind === 'pdf') document.getElementById('btn-export-pdf').click();
-  else if (kind === 'html') await exportStandaloneHtml();
-  else if (kind === 'dataurl') await copyDataUrl();
-  else if (kind === 'copy') await copyPngToClipboard();
+expFmtGrid.addEventListener('click', (e) => {
+  const card = e.target.closest('.fmt-card');
+  if (!card) return;
+  expFmt = card.dataset.fmt;
+  syncExportUi();
+});
+expScaleRow.addEventListener('click', (e) => {
+  const pill = e.target.closest('.scale-pill');
+  if (!pill) return;
+  expScale = pill.dataset.scale;
+  syncExportUi();
+});
+expQuality.addEventListener('input', syncExportUi);
+document.getElementById('exp-copy-img').addEventListener('click', copyPngToClipboard);
+document.getElementById('exp-copy-url').addEventListener('click', copyDataUrl);
+
+expDownloadBtn.addEventListener('click', async () => {
+  const filename = expFilename.value.trim();
+  const q = Number(expQuality.value) / 100;
+  exportModal.classList.add('hidden');
+  if (expFmt === 'png') await exportImage('png', 1.0, expScale, filename);
+  else if (expFmt === 'webp') await exportImage('webp', q, expScale, filename);
+  else if (expFmt === 'jpg') await exportImage('jpg', q, expScale, filename);
+  else if (expFmt === 'svg') await exportSvg(expScale, filename);
+  else if (expFmt === 'html') await exportStandaloneHtml(expScale, filename);
+  else if (expFmt === 'pdf') {
+    await exportPdf({
+      paperSize: document.getElementById('exp-pdf-paper').value,
+      orientation: document.getElementById('exp-pdf-orient').value,
+      margin: document.getElementById('exp-pdf-margin').value,
+      includeFooter: document.getElementById('exp-pdf-footer').checked,
+      quality: Number(expQuality.value),
+      scaleMode: expScale,
+      filename,
+    });
+  }
 });
 
 const toolRail = document.getElementById('tool-rail');
@@ -1318,28 +1459,8 @@ titleInput.addEventListener('change', async () => {
   }
 });
 
-// PDF Modal
+// Keep pdfModal var harmlessly bound & close exportModal on Escape
 const pdfModal = document.getElementById('pdf-modal');
-document.getElementById('btn-export-pdf').addEventListener('click', () => {
-  document.getElementById('pdf-paper').value = settings.pdfPaperSize;
-  document.getElementById('pdf-orientation').value = settings.pdfOrientation;
-  document.getElementById('pdf-margin').value = settings.pdfMargin;
-  document.getElementById('pdf-footer').checked = settings.pdfIncludeFooter;
-  pdfModal.classList.remove('hidden');
-});
-document.getElementById('pdf-cancel').addEventListener('click', () => pdfModal.classList.add('hidden'));
-pdfModal.addEventListener('click', (e) => {
-  if (e.target === pdfModal) pdfModal.classList.add('hidden');
-});
-document.getElementById('pdf-confirm').addEventListener('click', async () => {
-  pdfModal.classList.add('hidden');
-  await exportPdf({
-    paperSize: document.getElementById('pdf-paper').value,
-    orientation: document.getElementById('pdf-orientation').value,
-    margin: document.getElementById('pdf-margin').value,
-    includeFooter: document.getElementById('pdf-footer').checked,
-  });
-});
 
 // Keyboard shortcuts (editing + quick tool switching)
 const TOOL_SHORTCUTS = {
@@ -1381,8 +1502,7 @@ window.addEventListener('keydown', (e) => {
     fitWidth();
   } else if (e.key === 'Escape') {
     setActiveTool('select');
-    pdfModal.classList.add('hidden');
-    exportMenu.classList.add('hidden');
+    exportModal.classList.add('hidden');
   } else if (!mod && !e.altKey && TOOL_SHORTCUTS[key]) {
     if (!editMode && TOOL_SHORTCUTS[key] !== 'select') setEditMode(true);
     setActiveTool(TOOL_SHORTCUTS[key]);

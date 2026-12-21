@@ -361,50 +361,121 @@
         to { transform: rotate(360deg); }
       }
 
-      .export-menu-wrap {
-        position: relative;
-      }
-      .export-menu {
-        position: absolute;
-        top: calc(100% + 8px);
-        right: 0;
-        width: 248px;
+      /* Custom Export Studio Modal */
+      .export-modal {
+        width: 460px;
+        max-width: 94vw;
         background: var(--bg-elevated);
-        color: var(--text);
         border: 1px solid var(--border-strong);
-        border-radius: 12px;
-        padding: 6px;
+        border-radius: 18px;
+        padding: 22px;
         box-shadow: var(--shadow-lg);
         display: flex;
         flex-direction: column;
-        gap: 2px;
-        z-index: 40;
+        gap: 16px;
       }
-      .export-item {
-        width: 100%;
+      .export-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
-        padding: 8px 10px;
-        border-radius: 8px;
-        font-size: 12.5px;
-        font-weight: 540;
-        color: var(--text);
-        text-align: left;
       }
-      .export-item:hover {
+      .export-head h2 {
+        margin: 0;
+        font-size: 16.5px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+      }
+      .fmt-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 7px;
+      }
+      .fmt-card {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        padding: 10px 11px;
+        border-radius: 10px;
         background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        text-align: left;
+        transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
       }
-      .export-item small {
+      .fmt-card:hover {
+        border-color: var(--text);
+      }
+      .fmt-card.active {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+      }
+      .fmt-name {
+        font-weight: 700;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        width: 100%;
+        justify-content: space-between;
+      }
+      .fmt-sub {
         font-family: var(--font-mono);
-        font-size: 10px;
-        color: var(--text-muted);
+        font-size: 9.5px;
+        opacity: 0.72;
       }
-      .export-sep {
-        height: 1px;
-        background: var(--border);
-        margin: 4px 6px;
+      .fmt-tag {
+        font-family: var(--font-mono);
+        font-size: 8.5px;
+        font-weight: 700;
+        padding: 1px 4px;
+        border-radius: 4px;
+        border: 1px solid currentColor;
+        letter-spacing: 0.03em;
+      }
+      .scale-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+      .scale-pill {
+        height: 32px;
+        border-radius: 8px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-secondary);
+      }
+      .scale-pill:hover {
+        border-color: var(--text);
+        color: var(--text);
+      }
+      .scale-pill.active {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+      }
+      .export-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-secondary);
+      }
+      .export-summary strong {
+        color: var(--text);
+      }
+      .pdf-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
       }
       /* Crop confirmation banner */
       .crop-bar {
@@ -540,7 +611,7 @@
             <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
           </svg>
         </button>
-        <button id="btn-export-png" class="btn btn-primary btn-sm" title="Save Lossless 1:1 PNG (highest quality)">
+        <button id="btn-export-png" class="btn btn-primary btn-sm" title="1-click Lossless 1:1 PNG (Best Quality)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
@@ -548,48 +619,9 @@
           </svg>
           PNG
         </button>
-        <div class="export-menu-wrap">
-          <button id="btn-export-more" class="btn btn-secondary btn-sm" title="All export formats (SVG, WebP, JPG, PDF, HTML)">
-            Export ▾
-          </button>
-          <div id="export-menu" class="export-menu hidden" role="menu">
-            <button type="button" class="export-item" data-export="svg">
-              <span>SVG</span>
-              <small>Lossless wrapper</small>
-            </button>
-            <button type="button" class="export-item" data-export="webp-lossless">
-              <span>WebP Lossless</span>
-              <small>Smaller exact</small>
-            </button>
-            <button type="button" class="export-item" data-export="webp">
-              <span>WebP High</span>
-              <small>96% crisp</small>
-            </button>
-            <button type="button" class="export-item" data-export="jpg">
-              <span>JPG</span>
-              <small>98% universal</small>
-            </button>
-            <button type="button" class="export-item" data-export="pdf">
-              <span>PDF Document</span>
-              <small>Multi-page</small>
-            </button>
-            <div class="export-sep"></div>
-            <button type="button" class="export-item" data-export="html">
-              <span>Standalone HTML</span>
-              <small>Offline page</small>
-            </button>
-            <button type="button" class="export-item" data-export="dataurl">
-              <span>Copy Data URL</span>
-              <small>Base64 PNG</small>
-            </button>
-            <button type="button" class="export-item" data-export="copy">
-              <span>Copy Image</span>
-              <small>Clipboard PNG</small>
-            </button>
-          </div>
-        </div>
-        <button id="btn-export-pdf" class="hidden" aria-hidden="true"></button>
-        <button id="btn-export-jpg" class="hidden" aria-hidden="true"></button>
+        <button id="btn-open-export" class="btn btn-secondary btn-sm" title="Customize format, quality, resolution & filename">
+          Export…
+        </button>
         <div class="divider"></div>
         <button id="btn-open-history" class="btn btn-ghost btn-icon" title="Capture Gallery">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -797,48 +829,119 @@
       </label>
     </div>
 
-    <div id="pdf-modal" class="modal-backdrop hidden">
-      <div class="modal" role="dialog" aria-labelledby="pdf-modal-title">
-        <h2 id="pdf-modal-title">
-          Export PDF
-          <span class="badge badge-wasm">Rust/WASM</span>
-        </h2>
-        <div class="field">
-          <label for="pdf-paper">Paper size</label>
-          <select id="pdf-paper" class="select">
-            <option value="a4">A4 (210 × 297 mm)</option>
-            <option value="letter">US Letter (8.5 × 11 in)</option>
-            <option value="legal">US Legal (8.5 × 14 in)</option>
-            <option value="tabloid">Tabloid (11 × 17 in)</option>
-            <option value="auto">Auto-fit to capture</option>
-          </select>
+    <div id="export-modal" class="modal-backdrop hidden">
+      <div class="export-modal" role="dialog" aria-labelledby="export-modal-title">
+        <div class="export-head">
+          <h2 id="export-modal-title">Export Capture</h2>
+          <button id="exp-close" class="btn btn-ghost btn-icon" title="Close">×</button>
         </div>
+
         <div class="field">
-          <label for="pdf-orientation">Orientation</label>
-          <select id="pdf-orientation" class="select">
-            <option value="portrait">Portrait</option>
-            <option value="landscape">Landscape</option>
-          </select>
+          <label>Format</label>
+          <div class="fmt-grid" id="exp-fmt-grid">
+            <button type="button" class="fmt-card active" data-fmt="png">
+              <span class="fmt-name">PNG <span class="fmt-tag">BEST</span></span>
+              <span class="fmt-sub">Exact lossless</span>
+            </button>
+            <button type="button" class="fmt-card" data-fmt="svg">
+              <span class="fmt-name">SVG</span>
+              <span class="fmt-sub">Lossless wrap</span>
+            </button>
+            <button type="button" class="fmt-card" data-fmt="webp">
+              <span class="fmt-name">WebP</span>
+              <span class="fmt-sub">Small &amp; sharp</span>
+            </button>
+            <button type="button" class="fmt-card" data-fmt="jpg">
+              <span class="fmt-name">JPG</span>
+              <span class="fmt-sub">Universal</span>
+            </button>
+            <button type="button" class="fmt-card" data-fmt="pdf">
+              <span class="fmt-name">PDF</span>
+              <span class="fmt-sub">Multi-page</span>
+            </button>
+            <button type="button" class="fmt-card" data-fmt="html">
+              <span class="fmt-name">HTML</span>
+              <span class="fmt-sub">Offline page</span>
+            </button>
+          </div>
         </div>
+
+        <div class="field" id="exp-scale-field">
+          <label>Resolution / Size</label>
+          <div class="scale-row" id="exp-scale-row">
+            <button type="button" class="scale-pill active" data-scale="original">Original</button>
+            <button type="button" class="scale-pill" data-scale="half">50% (1×)</button>
+            <button type="button" class="scale-pill" data-scale="1920">1920w</button>
+            <button type="button" class="scale-pill" data-scale="1280">1280w</button>
+          </div>
+        </div>
+
+        <div class="field hidden" id="exp-quality-field">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label for="exp-quality">Quality</label>
+            <span id="exp-quality-val" class="mono" style="font-size:11.5px;font-weight:700;">100%</span>
+          </div>
+          <input id="exp-quality" type="range" min="60" max="100" value="98" style="width:100%;accent-color:var(--accent);" />
+        </div>
+
+        <div class="hidden" id="exp-pdf-fields" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="pdf-grid">
+            <div class="field">
+              <label for="exp-pdf-paper">Paper</label>
+              <select id="exp-pdf-paper" class="select">
+                <option value="a4">A4</option>
+                <option value="letter">US Letter</option>
+                <option value="legal">US Legal</option>
+                <option value="tabloid">Tabloid</option>
+                <option value="auto">Auto-fit</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="exp-pdf-orient">Orientation</label>
+              <select id="exp-pdf-orient" class="select">
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+            </div>
+          </div>
+          <div class="pdf-grid" style="align-items:center;">
+            <div class="field">
+              <label for="exp-pdf-margin">Margins</label>
+              <select id="exp-pdf-margin" class="select">
+                <option value="none">None</option>
+                <option value="compact">Compact</option>
+                <option value="standard">Standard</option>
+                <option value="wide">Wide</option>
+              </select>
+            </div>
+            <label style="display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;margin-top:16px;">
+              <input id="exp-pdf-footer" type="checkbox" checked />
+              <span>Page footer</span>
+            </label>
+          </div>
+        </div>
+
         <div class="field">
-          <label for="pdf-margin">Margins</label>
-          <select id="pdf-margin" class="select">
-            <option value="none">None (Full bleed)</option>
-            <option value="compact">Compact</option>
-            <option value="standard">Standard</option>
-            <option value="wide">Wide</option>
-          </select>
+          <label for="exp-filename">Filename</label>
+          <input id="exp-filename" class="input mono" type="text" style="font-size:12px;" />
         </div>
-        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
-          <input id="pdf-footer" type="checkbox" checked />
-          <span>Include URL, date & page numbers in footer</span>
-        </label>
-        <div class="modal-actions">
-          <button id="pdf-cancel" class="btn btn-ghost btn-sm">Cancel</button>
-          <button id="pdf-confirm" class="btn btn-primary btn-sm">Generate PDF</button>
+
+        <div class="export-summary">
+          <span id="exp-dims">—</span>
+          <strong id="exp-size">Calculating…</strong>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="exp-copy-img" class="btn btn-ghost btn-sm">Copy Image</button>
+            <button type="button" id="exp-copy-url" class="btn btn-ghost btn-sm">Data URL</button>
+          </div>
+          <button type="button" id="exp-download" class="btn btn-primary">Download PNG</button>
         </div>
       </div>
     </div>
+
+    <div id="pdf-modal" class="hidden"></div>
 
     <div id="toast" class="toast"></div>
 
