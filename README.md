@@ -1,108 +1,146 @@
-# ClickSite
+<p align="center">
+  <img src="./assets/banner.svg" alt="ClickSite — Full-page screen capture powered by Rust and WebAssembly" width="100%" />
+</p>
 
-**Fast, privacy-first, open-source full-page screen capture & annotation Chrome extension powered by Rust/WebAssembly.**
+<p align="center">
+  <a href="https://github.com/kaushalboii/clicksite/releases/latest"><img src="https://img.shields.io/github/v/release/kaushalboii/clicksite?style=flat-square&color=0A0A0A&label=release" alt="Latest Release" /></a>
+  <a href="https://github.com/kaushalboii/clicksite/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/kaushalboii/clicksite/ci.yml?style=flat-square&color=0A0A0A&label=ci" alt="CI Status" /></a>
+  <img src="https://img.shields.io/badge/core-Rust%20%2F%20WASM-0A0A0A?style=flat-square" alt="Rust/WASM" />
+  <img src="https://img.shields.io/badge/license-MIT-0A0A0A?style=flat-square" alt="MIT License" />
+</p>
 
-ClickSite delivers seamless scrolling full-page screenshots, visible area & region capture, a full built-in annotation editor (crop, auto-trim, blur, pixelate, spotlight, arrows, text, step badges), local history gallery, customizable options, and native multi-page PDF 1.4 export — with **zero ads, zero telemetry, zero runtime npm dependencies, and 100% local processing**.
+Open-source full-page screenshot extension for Chrome, Edge, Brave, and Arc. No ads, no paywalled editor, no telemetry, and no broad `"Read your browsing history"` permission.
 
----
+ClickSite captures scrolling pages, inner dashboard containers, visible viewports, and selected regions — then opens a clean, distraction-free viewer with built-in Rust/WASM annotation, redaction, auto-trim, and multi-page PDF 1.4 export.
 
-## Why Rust + WebAssembly (WASM) + MV3 JavaScript?
-
-Chrome extensions cannot run raw Rust natively inside browser APIs (`chrome.tabs`, `chrome.scripting`, DOM, Canvas). Capture speed itself is rate-limited by Chrome (`MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND` = 2 captures/sec).
-
-**The fastest real-world architecture** pairs:
-- **Zero-bloat ES2022+ JavaScript (Chrome Manifest V3):** Instant cold-start popup, minimal permissions (`activeTab`, `scripting`, `storage`, `unlimitedStorage`, `downloads` — no `<all_urls>` host permission).
-- **Zero-dependency Rust → WebAssembly (`wasm32-unknown-unknown`, ~68 KB release binary):** Handles CPU-heavy pixel & binary work at native speed:
-  - **Exact vertical seam/overlap alignment** (`find_vertical_overlap`) with coarse-to-fine row sampling & early-exit contrast scoring
-  - **Separable 3-pass sliding-window box blur** (`box_blur_region`) for smooth privacy redaction
-  - **Mosaic pixelation** (`pixelate_region`)
-  - **Spotlight dimming** (`dim_outside_region`)
-  - **Border auto-trim** (`detect_trim_bounds`)
-  - **Frame stability diffing** (`compute_frame_diff_bp`)
-  - **Streaming PDF 1.4 writer** (`pdf.rs`) embedding raw `/DCTDecode` JPEG streams with byte-exact `xref` tables — zero third-party PDF library bloat!
+<p align="center">
+  <img src="./assets/viewer-preview.svg" alt="ClickSite Capture Viewer" width="100%" />
+</p>
 
 ---
 
-## Features
+## Install (2 minutes)
 
-- **Capture Modes:** Full Page (`Alt+Shift+P`), Visible Area (`Alt+Shift+V`), and Interactive Region Selection (`Alt+Shift+S`, Shadow-DOM isolated overlay).
-- **Smart Scrolling:** Handles both document scrolling and inner scrollable containers (dashboards, SPAs), temporarily suppresses scrollbars & smooth scrolling, and **always restores** page state cleanly.
-- **Smart Sticky/Fixed Elements:** Keeps headers on the first frame only and footers on the final frame only (`Smart` / `Hide all` / `Leave untouched`).
-- **Built-in Editor (100% Free):** Select/Pan, Crop, **WASM Auto-Trim**, Rectangle (outline/fill), Arrow, Line, Freehand Pen, Highlighter, Text, Numbered Step Callouts (`1, 2, 3…`), **WASM Blur**, **WASM Pixelate**, **WASM Spotlight**, Undo/Redo, Zoom (`Fit`, `-`, `+`), Inline Rename.
-- **Exports:** Copy PNG to clipboard, download **PNG**, **JPG**, or multi-page **PDF 1.4** (`A4`, `Letter`, `Legal`, `Tabloid`, or `Auto-fit`; Portrait/Landscape; custom margins; optional URL/date/page-number footer).
-- **Options Page:** Theme (`System`/`Light`/`Dark`), filename template with live preview & tokens (`{title}`, `{domain}`, `{date}`, `{time}`, `{timestamp}`, `{mode}`, `{width}`, `{height}`), download subfolder, PDF defaults, capture tuning, settings JSON export/import, and a live **Rust/WASM Benchmark**.
-- **Local Capture Gallery:** Searchable IndexedDB history with thumbnails, mode filter, quick reopen in editor, PNG download, and delete.
+### Option A — Download Release Zip
+1. Grab **`clicksite-extension.zip`** from the [Latest Release](https://github.com/kaushalboii/clicksite/releases/latest) and unzip it.
+2. Open `chrome://extensions`.
+3. Turn on **Developer mode** (top right).
+4. Click **Load unpacked** and select the unzipped folder.
+5. Pin **ClickSite** to your toolbar.
 
----
-
-## Build & Install (Unpacked in Chrome / Edge / Brave / Arc)
-
-### Prerequisites
-- [Node.js](https://nodejs.org/) >= 20
-- [Rust](https://rustup.rs/) with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`)
-- Python 3 (only for regenerating icons; already zero-dependency)
-
-### Build
-```bash
-npm run build
-```
-This compiles `engine/` to `wasm32-unknown-unknown --release`, generates crisp PNG icons if missing, and writes the ready-to-load extension into `dist/`.
-
-### Load in Chrome
-1. Open `chrome://extensions`
-2. Enable **Developer mode** (top right)
-3. Click **Load unpacked**
-4. Select the `dist/` folder inside this repository
-5. Pin **ClickSite** to your toolbar and press `Alt+Shift+P` on any webpage!
-
----
-
-## Testing & Verification
+### Option B — Build from Source (Pure Rust Workspace)
+Requires [Rust](https://rustup.rs/) with `wasm32-unknown-unknown`:
 
 ```bash
-npm run test:rust   # Rust unit tests (overlap, trim, blur, pixelate, spotlight, PDF 1.4)
-npm run test:js     # Node integration tests (live WASM binary + settings/filename helpers)
-npm run check       # cargo clippy -D warnings + full build + all tests
+rustup target add wasm32-unknown-unknown
+cargo run -p clicksite-builder -- all
+```
+
+No Python. No npm install. No bundler dependencies. One Rust command generates the monochrome PNG icons + SVG favicon, compiles `clicksite_engine.wasm` (`--release`), assembles `dist/`, and packages `clicksite-extension.zip`.
+
+Load `/path/to/clicksite/dist` via `chrome://extensions` → **Load unpacked**.
+
+---
+
+## Keyboard Shortcuts
+
+| Action | Shortcut | Notes |
+| :--- | :--- | :--- |
+| Full Page Capture | `Alt + Shift + C` | Avoids GoFullPage's `Alt + Shift + P` collision |
+| Visible Viewport | `Alt + Shift + V` | Works on `chrome://newtab/` too |
+| Select Region | `Alt + Shift + S` | Shadow-DOM crosshair overlay |
+| Cancel active capture | `Esc` | Restores scrollbars & scroll position |
+
+> **If you still have GoFullPage installed:** pressing `Alt + Shift + P` will trigger GoFullPage, not ClickSite. Use **`Alt + Shift + C`**, click the black-and-white ClickSite toolbar icon, or disable GoFullPage in `chrome://extensions` and rebind shortcuts at `chrome://extensions/shortcuts`.
+
+---
+
+## Why Rust + Minimal MV3 Bridge?
+
+Everything that can run in Rust runs in Rust — zero external crates in either workspace member:
+
+- **`engine/` (`clicksite-engine` → `wasm32-unknown-unknown`, ~68 KB release binary)**
+  - `find_vertical_overlap` — coarse-to-fine row-sampled seam matcher with contrast weighting & early exit
+  - `compute_frame_diff_bp` — frame difference scoring
+  - `detect_trim_bounds` — automatic solid-border cropping
+  - `detect_dominant_bg` — perimeter color sampling
+  - `box_blur_region` — 3-pass separable sliding-window blur
+  - `pixelate_region` — mosaic redaction
+  - `dim_outside_region` — spotlight callout dimming
+  - `pdf.rs` — streaming **PDF 1.4 writer** embedding raw `/DCTDecode` JPEGs with byte-exact `xref` tables and optional URL/date/page footers
+  - `format.rs` — path sanitizer & domain extractor
+- **`tools/builder/` (`clicksite-builder`)**
+  - Pure-Rust supersampled monochrome PNG icon & SVG favicon generator
+  - Release WASM builder & `dist/` assembler
+  - Pure-Rust ZIP packager with exact CRC-32 checksums
+
+**Honest platform note:** Chrome Manifest V3 does not allow executing a `.wasm` binary directly as a `service_worker`, content script, or HTML `<script>` tag. Those entrypoints live in small, zero-dependency ES-module glue files under `src/` that wire Chrome APIs (`chrome.tabs`, `chrome.scripting`, `chrome.storage`, `chrome.downloads`, Canvas) directly into the Rust/WASM engine.
+
+### Real Numbers (Release WASM, 1280×240 RGBA frame)
+| Operation | Time |
+| :--- | :--- |
+| Vertical seam alignment (exact 200 px match) | `~1.25 ms` |
+| Auto-trim border scan | `~0.15 ms` |
+| 3-pass separable box blur (`600×160` ROI) | `~5.05 ms` |
+| Total WASM engine size | `67.6 KB` |
+
+Page capture itself is rate-limited by Chrome's `MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND` (2 calls/sec).
+
+---
+
+## Features at a Glance
+
+- **Clean View-First Capture Screen:** Solid black header bar with `Edit`, `Copy`, `Delete`, `PDF`, `PNG`, `JPG`, `Gallery`, `Info`, and `Settings`. Click **Edit** only when you want the annotation rail.
+- **Built-in Editor (100% Free):** Drag-to-pan (`V`), Crop (`C`), Rust/WASM Auto-Trim, Rectangle (`R`), Arrow (`A`), Line (`L`), Pen (`P`), Highlighter (`H`), Text (`T`), auto-incrementing Step Callouts (`N`), Blur (`B`), Pixelate (`X`), Spotlight (`S`), Undo/Redo, `Ctrl/Cmd + Wheel` zoom.
+- **Smart Page Handling:** Inner scrollable container detection, SPA `body` scroller fallback, smart sticky/fixed header suppression, scrollbar hiding, `chrome://newtab/` viewport capture, guaranteed restore on cancel/error.
+- **Privacy First:** Only requests `activeTab`, `scripting`, `storage`, `unlimitedStorage`, and `downloads`. Never triggers *"Read your browsing history"*. All captures live in local IndexedDB.
+
+---
+
+## Tests & Development
+
+```bash
+# Lint all Rust workspace crates strictly
+cargo clippy --workspace --all-targets -- -D warnings
+
+# Run Rust unit tests (engine + builder PNG/CRC32)
+cargo test --workspace
+
+# Full build + zip package
+cargo run -p clicksite-builder -- all
+
+# Optional Node live-WASM integration tests
+node --test tests/*.test.mjs
 ```
 
 ---
 
-## Project Structure
+## Repository Layout
 
 ```
-clicksite/
-├── manifest.json                 # Chrome Manifest V3 (minimal permissions + wasm-unsafe-eval)
-├── engine/                       # Zero-dependency Rust crate → WebAssembly
-│   ├── Cargo.toml
-│   └── src/
-│       ├── lib.rs                # Seam matcher, auto-trim, blur, pixelate, spotlight, C ABI
-│       └── pdf.rs                # Pure-Rust multi-page PDF 1.4 writer (/DCTDecode)
-├── src/
-│   ├── background/
-│   │   └── service-worker.js     # MV3 orchestrator, rate-limit throttle, commands
-│   ├── content/
-│   │   └── capture-agent.js      # Smart scrolling, sticky hiding, Shadow-DOM region selector
-│   ├── lib/
-│   │   ├── wasm-engine.js        # Zero-copy JS ↔ WASM bridge + live benchmark
-│   │   ├── db.js                 # IndexedDB capture history, blobs & transfer sessions
-│   │   └── settings.js           # Preferences, filename formatter, PDF paper metrics
-│   ├── ui/
-│   │   └── styles.css            # Modern Light & Dark design system
-│   ├── popup/                    # Toolbar popup with live capture progress & recents
-│   ├── editor/                   # Full-page viewer, WASM stitcher & annotation studio
-│   ├── options/                  # Tabbed settings page + live WASM benchmark
-│   └── history/                  # Searchable capture gallery
-├── scripts/
-│   ├── build.mjs                 # Reproducible build → dist/
-│   └── generate-icons.py         # Zero-dep supersampled PNG icon generator
-├── tests/
-│   ├── wasm-engine.test.mjs      # Live WASM binary integration tests
-│   └── settings.test.mjs         # Settings, domain & filename unit tests
-└── icons/                        # icon16/32/48/128.png
+Cargo.toml              # Rust workspace root (engine + pure-Rust builder)
+engine/                 # Zero-dependency Rust/WASM core
+  src/lib.rs            # Image stitching, filters, C ABI exports
+  src/pdf.rs            # Pure-Rust PDF 1.4 writer (/DCTDecode)
+  src/format.rs         # Domain extraction & filename sanitization
+tools/builder/          # Pure-Rust icon/favicon generator, builder & ZIP packager
+icons/                  # Monochrome PNG icons + favicon.svg (generated by Rust)
+assets/                 # README SVG banner & viewer preview
+src/                    # Minimal Chrome MV3 glue + black-and-white UI
+  background/           # Service worker (rate-limit throttle, commands, New Tab fallback)
+  content/              # Scroll engine, sticky suppressor, Shadow-DOM region selector
+  editor/               # Clean black-bar capture viewer & slide-out editor
+  popup/                # Monochrome toolbar popup with active-tab status pill
+  options/              # Tabbed settings + live Rust/WASM benchmark
+  history/              # Searchable IndexedDB gallery with segmented filters
+  lib/                  # WASM bridge, IndexedDB store, settings
+  ui/styles.css         # Pure black & white light/dark design system
+tests/                  # Live WASM binary & settings integration tests
+manifest.json           # Chrome MV3 manifest (Alt+Shift+C, minimal permissions)
 ```
 
 ---
 
 ## License
 
-[MIT](./LICENSE) — free to use, modify, fork, and publish.
+[MIT](./LICENSE)

@@ -12,7 +12,7 @@
   },
   "action": {
     "default_popup": "src/popup/popup.html",
-    "default_title": "ClickSite — Capture Full Page (Alt+Shift+P)",
+    "default_title": "ClickSite — Capture Full Page (Alt+Shift+C)",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -38,8 +38,8 @@
   "commands": {
     "capture-full-page": {
       "suggested_key": {
-        "default": "Alt+Shift+P",
-        "mac": "Alt+Shift+P"
+        "default": "Alt+Shift+C",
+        "mac": "Alt+Shift+C"
       },
       "description": "Capture the full current page"
     },

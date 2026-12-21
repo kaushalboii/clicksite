@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["engine", "tools/builder"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/kaushalboii/clicksite"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

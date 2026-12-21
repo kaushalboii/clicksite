@@ -1,0 +1,11 @@
+[package]
+name = "clicksite-builder"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Zero-dependency pure-Rust build, icon generator, and Chrome extension packager for ClickSite."
+
+[[bin]]
+name = "clicksite-builder"
+path = "src/main.rs"

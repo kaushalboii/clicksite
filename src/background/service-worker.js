@@ -54,8 +54,20 @@ function updateBadge(st) {
   }
 }
 
+function isNewTabUrl(url = '') {
+  return (
+    url === 'chrome://newtab/' ||
+    url === 'chrome://newtab' ||
+    url.startsWith('chrome://newtab?') ||
+    url === 'edge://newtab/' ||
+    url === 'edge://newtab' ||
+    url === 'about:newtab'
+  );
+}
+
 function isCapturableUrl(url = '') {
   if (!url) return false;
+  if (isNewTabUrl(url)) return true;
   const blocked = [
     'chrome://',
     'chrome-extension://',
@@ -404,6 +416,12 @@ async function startCapture(mode = 'full') {
 
   try {
     if (mode === 'visible') {
+      await captureVisibleMode(tab);
+    } else if (isNewTabUrl(tab.url)) {
+      // Chrome blocks scripting injection on New Tab, but allows visible screenshot capture via activeTab.
+      if (mode === 'region') {
+        setState({ status: 'error', error: 'Region drag overlay is disabled on New Tab — capturing full visible viewport instead.' });
+      }
       await captureVisibleMode(tab);
     } else if (mode === 'region') {
       await startRegionMode(tab);

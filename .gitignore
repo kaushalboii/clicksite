@@ -1,15 +1,16 @@
-# Build artifacts
-dist/
+# Rust & build outputs
+target/
 engine/target/
+dist/
 *.wasm.map
 
-# Dependencies & OS
+# Packaged extension outputs
+*.zip
+*.crx
+*.pem
+
+# OS & editor junk
 node_modules/
 .DS_Store
 Thumbs.db
 *.log
-
-# Generated package zips
-*.zip
-*.crx
-*.pem

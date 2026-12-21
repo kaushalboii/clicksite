@@ -125,8 +125,20 @@ const siteDot = document.getElementById('site-dot');
 const siteDomain = document.getElementById('site-domain');
 const siteStatus = document.getElementById('site-status');
 
+function isNewTabUrl(url = '') {
+  return (
+    url === 'chrome://newtab/' ||
+    url === 'chrome://newtab' ||
+    url.startsWith('chrome://newtab?') ||
+    url === 'edge://newtab/' ||
+    url === 'edge://newtab' ||
+    url === 'about:newtab'
+  );
+}
+
 function isRestrictedUrl(url = '') {
   if (!url) return true;
+  if (isNewTabUrl(url)) return false;
   const blocked = [
     'chrome://',
     'chrome-extension://',
@@ -152,8 +164,13 @@ async function renderActiveTabInfo() {
       return;
     }
     const restricted = isRestrictedUrl(tab.url);
+    const isNewTab = isNewTabUrl(tab.url);
     siteDot.classList.toggle('blocked', restricted);
-    siteDomain.textContent = restricted ? 'Browser system page' : extractDomain(tab.url);
+    siteDomain.textContent = restricted
+      ? 'Browser system page'
+      : isNewTab
+        ? 'New Tab (viewport capture)'
+        : extractDomain(tab.url);
     siteStatus.textContent = restricted ? 'BLOCKED' : 'READY';
     if (restricted) {
       document.getElementById('btn-full').disabled = true;

@@ -1011,6 +1011,35 @@ document.getElementById('btn-copy').addEventListener('click', copyPngToClipboard
 document.getElementById('btn-export-png').addEventListener('click', () => exportImage('png'));
 document.getElementById('btn-export-jpg').addEventListener('click', () => exportImage('jpg'));
 
+const toolRail = document.getElementById('tool-rail');
+const editControls = document.getElementById('edit-controls');
+const btnToggleEdit = document.getElementById('btn-toggle-edit');
+let editMode = false;
+
+function setEditMode(enabled) {
+  editMode = Boolean(enabled);
+  toolRail.classList.toggle('hidden', !editMode);
+  editControls.classList.toggle('hidden', !editMode);
+  btnToggleEdit.classList.toggle('active', editMode);
+  btnToggleEdit.textContent = editMode ? 'Done' : 'Edit';
+  if (!editMode) {
+    setActiveTool('select');
+  }
+  fitWidth();
+}
+
+btnToggleEdit.addEventListener('click', () => setEditMode(!editMode));
+document.getElementById('btn-top-options').addEventListener('click', () => {
+  chrome.runtime.sendMessage({ type: 'OPEN_PAGE', page: 'options' });
+});
+document.getElementById('btn-delete-top').addEventListener('click', async () => {
+  if (!meta?.id) return;
+  if (!confirm('Delete this capture from local history?')) return;
+  await deleteCapture(meta.id);
+  showToast('Deleted capture');
+  setTimeout(() => window.close(), 400);
+});
+
 document.getElementById('btn-toggle-info').addEventListener('click', () => {
   inspector.classList.toggle('hidden');
 });
@@ -1108,6 +1137,7 @@ window.addEventListener('keydown', (e) => {
     setActiveTool('select');
     pdfModal.classList.add('hidden');
   } else if (!mod && !e.altKey && TOOL_SHORTCUTS[key]) {
+    if (!editMode && TOOL_SHORTCUTS[key] !== 'select') setEditMode(true);
     setActiveTool(TOOL_SHORTCUTS[key]);
   }
 });

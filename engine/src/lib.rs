@@ -1,6 +1,7 @@
 //! ClickSite high-performance image processing & PDF engine compiled to WebAssembly.
 //! Zero external dependencies for instant builds, tiny binary size, and full auditability.
 
+pub mod format;
 pub mod pdf;
 
 use pdf::PdfBuilder;
