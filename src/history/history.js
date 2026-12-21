@@ -5,11 +5,12 @@ const grid = document.getElementById('grid');
 const empty = document.getElementById('empty');
 const countBadge = document.getElementById('count-badge');
 const searchInput = document.getElementById('search-input');
-const filterMode = document.getElementById('filter-mode');
+const filterPills = document.getElementById('filter-pills');
 const toastEl = document.getElementById('toast');
 
 let allItems = [];
 let settings = null;
+let activeMode = 'all';
 
 function showToast(msg) {
   toastEl.textContent = msg;
@@ -71,7 +72,7 @@ function formatModeLabel(mode) {
 
 function render() {
   const q = searchInput.value.trim().toLowerCase();
-  const mode = filterMode.value;
+  const mode = activeMode;
   const filtered = allItems.filter((item) => {
     if (mode !== 'all' && item.mode !== mode) return false;
     if (!q) return true;
@@ -168,7 +169,13 @@ function render() {
 }
 
 searchInput.addEventListener('input', render);
-filterMode.addEventListener('change', render);
+filterPills.addEventListener('click', (e) => {
+  const btn = e.target.closest('.filter-pill');
+  if (!btn) return;
+  activeMode = btn.dataset.mode || 'all';
+  filterPills.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('active', p === btn));
+  render();
+});
 document.getElementById('btn-options').addEventListener('click', () => {
   chrome.runtime.sendMessage({ type: 'OPEN_PAGE', page: 'options' });
 });

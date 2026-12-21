@@ -121,9 +121,55 @@ chrome.runtime.onMessage.addListener((msg) => {
   }
 });
 
+const siteDot = document.getElementById('site-dot');
+const siteDomain = document.getElementById('site-domain');
+const siteStatus = document.getElementById('site-status');
+
+function isRestrictedUrl(url = '') {
+  if (!url) return true;
+  const blocked = [
+    'chrome://',
+    'chrome-extension://',
+    'edge://',
+    'about:',
+    'devtools://',
+    'view-source:',
+    'chrome-search://',
+    'https://chrome.google.com/webstore',
+    'https://chromewebstore.google.com',
+    'https://microsoftedge.microsoft.com/addons',
+  ];
+  return blocked.some((p) => url.startsWith(p));
+}
+
+async function renderActiveTabInfo() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.url) {
+      siteDot.classList.add('blocked');
+      siteDomain.textContent = 'No active tab';
+      siteStatus.textContent = 'IDLE';
+      return;
+    }
+    const restricted = isRestrictedUrl(tab.url);
+    siteDot.classList.toggle('blocked', restricted);
+    siteDomain.textContent = restricted ? 'Browser system page' : extractDomain(tab.url);
+    siteStatus.textContent = restricted ? 'BLOCKED' : 'READY';
+    if (restricted) {
+      document.getElementById('btn-full').disabled = true;
+      document.getElementById('btn-visible').disabled = true;
+      document.getElementById('btn-region').disabled = true;
+    }
+  } catch {
+    siteDomain.textContent = 'Active tab';
+    siteStatus.textContent = 'READY';
+  }
+}
+
 (async () => {
   const settings = await loadSettings();
   applyTheme(settings.theme);
+  await renderActiveTabInfo();
   const res = await chrome.runtime.sendMessage({ type: 'GET_CAPTURE_STATE' }).catch(() => null);
   if (res?.state) renderState(res.state);
   await renderRecent();

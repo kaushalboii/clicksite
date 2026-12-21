@@ -59,24 +59,14 @@ def render_icon(size: int) -> bytes:
                     if bg_d > 0.0:
                         continue
 
-                    # Diagonal indigo -> violet -> cyan gradient
-                    t = max(0.0, min(1.0, u * 0.58 + v * 0.42))
-                    if t < 0.55:
-                        k = t / 0.55
-                        cr = lerp(79, 99, k)
-                        cg = lerp(70, 102, k)
-                        cb = lerp(229, 241, k)
-                    else:
-                        k = (t - 0.55) / 0.45
-                        cr = lerp(99, 6, k)
-                        cg = lerp(102, 182, k)
-                        cb = lerp(241, 212, k)
-
-                    # Subtle top specular highlight
-                    gloss = max(0.0, 1.0 - v * 2.2) * 0.14
-                    cr = min(255.0, cr + 255.0 * gloss)
-                    cg = min(255.0, cg + 255.0 * gloss)
-                    cb = min(255.0, cb + 255.0 * gloss)
+                    # Sleek monochrome obsidian icon with crisp subtle rim
+                    rim = abs(bg_d) < 0.025
+                    cr, cg, cb = (48.0, 48.0, 48.0) if rim else (10.0, 10.0, 10.0)
+                    # Gentle vertical studio sheen
+                    gloss = max(0.0, 1.0 - v * 2.0) * 14.0
+                    cr = min(255.0, cr + gloss)
+                    cg = min(255.0, cg + gloss)
+                    cb = min(255.0, cb + gloss)
 
                     # Crisp white aperture corner brackets + center rounded square
                     fg = False

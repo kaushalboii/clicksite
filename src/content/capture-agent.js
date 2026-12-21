@@ -7,6 +7,7 @@
 
   let state = null;
   let regionCleanup = null;
+  let captureKeyCleanup = null;
 
   function rafWait(count = 2) {
     return new Promise((resolve) => {
@@ -41,6 +42,15 @@
 
     if (!windowLocked && docScrollable > vh * 1.15) {
       return { el: docEl, isWindow: true };
+    }
+
+    // Handle SPAs that lock <html> and make <body> itself the scroller.
+    if (
+      document.body &&
+      (bodyOverflow === 'auto' || bodyOverflow === 'scroll' || bodyOverflow === 'overlay') &&
+      document.body.scrollHeight > document.body.clientHeight + 80
+    ) {
+      return { el: document.body, isWindow: false };
     }
 
     let bestEl = null;
@@ -236,6 +246,17 @@
     const fixedItems = classifyFixedElements();
     state = { target, origX, origY, fixedItems, stickyMode };
 
+    // Allow pressing Escape on the page to cancel a full-page capture immediately.
+    if (captureKeyCleanup) captureKeyCleanup();
+    const onCaptureEsc = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        chrome.runtime.sendMessage({ type: 'CANCEL_CAPTURE' }).catch(() => {});
+      }
+    };
+    window.addEventListener('keydown', onCaptureEsc, true);
+    captureKeyCleanup = () => window.removeEventListener('keydown', onCaptureEsc, true);
+
     const metrics = getMetrics(target);
     return {
       ok: true,
@@ -270,6 +291,10 @@
   }
 
   function handleRestore() {
+    if (captureKeyCleanup) {
+      captureKeyCleanup();
+      captureKeyCleanup = null;
+    }
     if (state) {
       restoreFixedVisibility(state.fixedItems);
       setScroll(state.target, state.origX, state.origY);
@@ -318,19 +343,20 @@
         }
         .box {
           position: fixed; display: none;
-          border: 2px solid #38bdf8;
-          box-shadow: 0 0 0 9999px rgba(9, 13, 22, 0.48), 0 0 24px rgba(56, 189, 248, 0.4);
-          background: rgba(56, 189, 248, 0.05);
+          border: 1.5px solid #ffffff;
+          box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(0, 0, 0, 0.45);
+          background: rgba(255, 255, 255, 0.04);
           pointer-events: none;
         }
         .dims {
           position: fixed; display: none;
-          background: #0f172a; color: #e2e8f0;
+          background: #0a0a0a; color: #fafafa;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
           font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
           padding: 4px 8px; border-radius: 6px;
-          border: 1px solid rgba(56, 189, 248, 0.45);
+          border: 1px solid rgba(255, 255, 255, 0.25);
           pointer-events: none;
-          box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+          box-shadow: 0 6px 16px rgba(0,0,0,0.45);
         }
       </style>
       <div class="backdrop" id="bd"></div>

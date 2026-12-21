@@ -590,9 +590,12 @@ function drawCropOverlay(r) {
   overlayCtx.fillStyle = 'rgba(9, 13, 22, 0.5)';
   overlayCtx.fillRect(0, 0, overlayCanvas.width, overlayCanvas.height);
   overlayCtx.clearRect(r.x, r.y, r.w, r.h);
-  overlayCtx.strokeStyle = '#38bdf8';
+  overlayCtx.strokeStyle = '#ffffff';
   overlayCtx.lineWidth = Math.max(2, 2 / zoom);
   overlayCtx.strokeRect(r.x, r.y, r.w, r.h);
+  overlayCtx.strokeStyle = 'rgba(0,0,0,0.55)';
+  overlayCtx.lineWidth = Math.max(1, 1 / zoom);
+  overlayCtx.strokeRect(r.x + 1, r.y + 1, Math.max(0, r.w - 2), Math.max(0, r.h - 2));
   overlayCtx.restore();
   cropDims.textContent = `Crop: ${r.w} × ${r.h} px`;
   cropBar.classList.remove('hidden');
@@ -779,8 +782,8 @@ overlayCanvas.addEventListener('pointermove', (e) => {
     clearOverlay();
     const r = normalizeRect(startPt, currentPt);
     overlayCtx.save();
-    overlayCtx.strokeStyle = '#38bdf8';
-    overlayCtx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+    overlayCtx.strokeStyle = '#0a0a0a';
+    overlayCtx.fillStyle = 'rgba(0, 0, 0, 0.12)';
     overlayCtx.lineWidth = Math.max(2, 2 / zoom);
     overlayCtx.setLineDash([6, 4]);
     overlayCtx.fillRect(r.x, r.y, r.w, r.h);

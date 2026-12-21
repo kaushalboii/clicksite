@@ -34,13 +34,16 @@ function updateBadge(st) {
   if (st.status === 'capturing' || st.status === 'preparing' || st.status === 'stitching') {
     const pct = st.totalSteps > 0 ? `${Math.min(99, Math.round(st.progress))}%` : '…';
     chrome.action.setBadgeText({ text: pct }).catch(() => {});
-    chrome.action.setBadgeBackgroundColor({ color: '#6366f1' }).catch(() => {});
+    chrome.action.setBadgeBackgroundColor({ color: '#0a0a0a' }).catch(() => {});
+    chrome.action.setBadgeTextColor?.({ color: '#ffffff' }).catch(() => {});
   } else if (st.status === 'selecting') {
     chrome.action.setBadgeText({ text: 'SEL' }).catch(() => {});
-    chrome.action.setBadgeBackgroundColor({ color: '#0ea5e9' }).catch(() => {});
+    chrome.action.setBadgeBackgroundColor({ color: '#171717' }).catch(() => {});
+    chrome.action.setBadgeTextColor?.({ color: '#ffffff' }).catch(() => {});
   } else if (st.status === 'error') {
     chrome.action.setBadgeText({ text: '!' }).catch(() => {});
-    chrome.action.setBadgeBackgroundColor({ color: '#ef4444' }).catch(() => {});
+    chrome.action.setBadgeBackgroundColor({ color: '#0a0a0a' }).catch(() => {});
+    chrome.action.setBadgeTextColor?.({ color: '#ffffff' }).catch(() => {});
     setTimeout(() => {
       if (currentState.status === 'error') {
         chrome.action.setBadgeText({ text: '' }).catch(() => {});
@@ -71,6 +74,20 @@ function isCapturableUrl(url = '') {
 async function getActiveTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return tab || null;
+}
+
+function friendlyCaptureError(err, url = '') {
+  const msg = err?.message || String(err);
+  if (url.startsWith('file://') && (msg.includes('Cannot access') || msg.includes('extensions gallery'))) {
+    return 'Enable "Allow access to file URLs" in chrome://extensions → ClickSite → Details to capture local files.';
+  }
+  if (msg.includes('Cannot access a chrome://') || msg.includes('Cannot access contents of url')) {
+    return 'Chrome blocks extensions from capturing this page type. Try a regular website.';
+  }
+  if (msg.includes('No tab with id')) {
+    return 'The target tab was closed before capture finished.';
+  }
+  return msg;
 }
 
 async function injectAgent(tabId) {
@@ -395,7 +412,7 @@ async function startCapture(mode = 'full') {
     }
     return { ok: true };
   } catch (err) {
-    const msg = err?.message || String(err);
+    const msg = friendlyCaptureError(err, tab.url);
     setState({ status: 'error', error: msg, message: msg });
     return { ok: false, error: msg };
   }
