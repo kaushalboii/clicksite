@@ -4,8 +4,8 @@ version = 4
 
 [[package]]
 name = "clicksite-builder"
-version = "1.7.0"
+version = "1.8.0"
 
 [[package]]
 name = "clicksite-engine"
-version = "1.7.0"
+version = "1.8.0"

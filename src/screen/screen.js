@@ -13,85 +13,124 @@ function clearError() {
   errBox.classList.add('hidden');
 }
 
-async function captureViaDisplayMedia() {
-  clearError();
-  pickBtn.disabled = true;
-  pickBtn.textContent = 'Waiting for selection…';
-  let stream = null;
-  const startedAt = Date.now();
-
+async function openDisplayStream() {
   try {
-    const dpr = window.devicePixelRatio || 1;
-    const idealW = Math.max(2560, Math.round((window.screen?.width || 1920) * dpr));
-    const idealH = Math.max(1440, Math.round((window.screen?.height || 1080) * dpr));
-
-    stream = await navigator.mediaDevices.getDisplayMedia({
+    return await navigator.mediaDevices.getDisplayMedia({
       video: {
         displaySurface: 'browser',
-        width: { ideal: idealW, max: 7680 },
-        height: { ideal: idealH, max: 4320 },
-        frameRate: { ideal: 30, max: 60 },
-        resizeMode: 'none',
+        frameRate: { ideal: 30 },
       },
       audio: false,
       preferCurrentTab: false,
       selfBrowserSurface: 'exclude',
       surfaceSwitching: 'include',
     });
+  } catch (err) {
+    // Only fall back on constraint errors, not when the user hits Cancel.
+    if (err?.name === 'OverconstrainedError' || err?.name === 'TypeError') {
+      return navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    }
+    throw err;
+  }
+}
 
+async function grabHighResFrame(stream, track) {
+  // Prefer ImageCapture.grabFrame() for an instant 1:1 raw frame without waiting on static video callbacks.
+  if (typeof ImageCapture === 'function') {
+    try {
+      const ic = new ImageCapture(track);
+      const bitmap = await Promise.race([
+        ic.grabFrame(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('grabFrame timeout')), 1200)),
+      ]);
+      if (bitmap && bitmap.width > 0 && bitmap.height > 0) {
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(bitmap, 0, 0);
+        bitmap.close?.();
+        return canvas;
+      }
+    } catch {
+      // Fall back to <video> element path cleanly.
+    }
+  }
+
+  const video = document.createElement('video');
+  video.srcObject = stream;
+  video.muted = true;
+  video.playsInline = true;
+  await video.play();
+
+  // Wait for loaded dimensions with a hard timeout so static pages never hang!
+  if (!video.videoWidth || !video.videoHeight) {
+    await Promise.race([
+      new Promise((resolve) => {
+        video.addEventListener('loadeddata', resolve, { once: true });
+        video.addEventListener('playing', resolve, { once: true });
+      }),
+      new Promise((resolve) => setTimeout(resolve, 1000)),
+    ]);
+  }
+
+  // Wait one short tick (never block indefinitely on static tabs!)
+  await new Promise((resolve) => setTimeout(resolve, 180));
+
+  const w = video.videoWidth;
+  const h = video.videoHeight;
+  if (!w || !h) {
+    throw new Error('Could not read frame from Chrome picker. Try again and select a visible tab or window.');
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(video, 0, 0, w, h);
+  video.srcObject = null;
+  return canvas;
+}
+
+async function captureViaDisplayMedia() {
+  clearError();
+  pickBtn.disabled = true;
+  pickBtn.textContent = 'Select a tab in Chrome…';
+  let stream = null;
+  const startedAt = Date.now();
+
+  try {
+    stream = await openDisplayStream();
     const track = stream.getVideoTracks()[0];
     if (!track) throw new Error('No video track received from Chrome picker.');
 
-    // Hint Chrome to optimize frame clarity for sharp text & UI screenshots (not motion).
-    if ('contentHint' in track) {
-      track.contentHint = 'text';
-    }
+    if ('contentHint' in track) track.contentHint = 'text';
 
-    const video = document.createElement('video');
-    video.srcObject = stream;
-    video.muted = true;
-    video.playsInline = true;
-    await video.play();
+    pickBtn.textContent = 'Capturing 1:1 PNG…';
+    const canvas = await grabHighResFrame(stream, track);
 
-    // Wait for a clean, fully decoded video frame so we never grab an early blurry/blank frame.
-    if (typeof video.requestVideoFrameCallback === 'function') {
-      await new Promise((resolve) => video.requestVideoFrameCallback(() => resolve()));
-      await new Promise((resolve) => video.requestVideoFrameCallback(() => resolve()));
-    } else {
-      await new Promise((r) => setTimeout(r, 260));
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    }
-
-    const w = video.videoWidth;
-    const h = video.videoHeight;
-    if (!w || !h) throw new Error('Could not read video frame dimensions.');
-
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false; // Exact 1:1 native pixel capture
-    ctx.drawImage(video, 0, 0, w, h);
-
-    // Stop sharing immediately after grabbing the single frame.
+    // Stop sharing IMMEDIATELY after capturing the single frame.
     stream.getTracks().forEach((t) => t.stop());
     stream = null;
 
     const dataUrl = canvas.toDataURL('image/png');
-    const settings = track.getSettings?.() || {};
-    const label = track.label || 'Screen Capture';
+    const trackSettings = track.getSettings?.() || {};
+    const label = track.label || 'Tab Capture';
+    const title = label.startsWith('window:') || label.startsWith('screen:') ? 'Tab Capture' : label;
     const sessionId = generateId('sess');
 
     await saveSession({
       id: sessionId,
       mode: 'screen',
       url: '',
-      title: label.startsWith('window:') || label.startsWith('screen:') ? 'Screen Capture' : label,
+      title,
       createdAt: Date.now(),
       durationMs: Date.now() - startedAt,
-      scrollType: settings.displaySurface || 'screen',
-      totalWidth: w,
-      totalHeight: h,
+      scrollType: trackSettings.displaySurface || 'screen',
+      totalWidth: canvas.width,
+      totalHeight: canvas.height,
       dpr: window.devicePixelRatio || 1,
       cropRect: null,
       tiles: [
@@ -101,8 +140,8 @@ async function captureViaDisplayMedia() {
           scrollY: 0,
           offsetX: 0,
           offsetY: 0,
-          viewportWidth: w,
-          viewportHeight: h,
+          viewportWidth: canvas.width,
+          viewportHeight: canvas.height,
         },
       ],
     });
@@ -113,12 +152,12 @@ async function captureViaDisplayMedia() {
   } catch (err) {
     if (stream) stream.getTracks().forEach((t) => t.stop());
     if (err?.name === 'NotAllowedError') {
-      showError('Selection cancelled. Click the button above whenever you want to pick a tab, window, or screen.');
+      showError('Cancelled — click Capture Tab whenever you are ready.');
     } else {
-      showError(err?.message || 'Screen capture failed.');
+      showError(err?.message || 'Capture failed. Please try again.');
     }
     pickBtn.disabled = false;
-    pickBtn.textContent = 'Choose Tab, Window or Screen';
+    pickBtn.textContent = 'Capture Tab';
   }
 }
 

@@ -363,7 +363,7 @@
 
       /* Custom Export Studio Modal */
       .export-modal {
-        width: 460px;
+        width: 500px;
         max-width: 94vw;
         background: var(--bg-elevated);
         border: 1px solid var(--border-strong);
@@ -387,8 +387,8 @@
       }
       .fmt-grid {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 7px;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
       }
       .fmt-card {
         display: flex;
@@ -567,8 +567,7 @@
         <span class="topbar-brand-word">ClickSite</span>
         <input id="title-input" class="title-input" type="text" value="Capture" title="Click to rename capture" />
         <span id="dims-badge" class="badge badge-muted tabular">0 × 0 px</span>
-        <span class="badge badge-muted tabular" title="Exact 1:1 lossless PNG buffer">1:1 PNG</span>
-        <span id="wasm-badge" class="badge badge-wasm tabular hidden">WASM</span>
+        <span id="wasm-badge" class="hidden" aria-hidden="true"></span>
       </div>
 
       <div class="topbar-center hidden" id="edit-controls">
@@ -845,39 +844,33 @@
           <label>Format</label>
           <div class="fmt-grid" id="exp-fmt-grid">
             <button type="button" class="fmt-card active" data-fmt="png">
-              <span class="fmt-name">PNG <span class="fmt-tag">BEST</span></span>
-              <span class="fmt-sub">Exact lossless</span>
+              <span class="fmt-name">PNG <span class="fmt-tag">1:1</span></span>
+              <span class="fmt-sub">Default lossless</span>
             </button>
-            <button type="button" class="fmt-card" data-fmt="svg">
-              <span class="fmt-name">SVG</span>
-              <span class="fmt-sub">Lossless wrap</span>
+            <button type="button" class="fmt-card" data-fmt="pdf">
+              <span class="fmt-name">PDF</span>
+              <span class="fmt-sub">Multi-page doc</span>
             </button>
             <button type="button" class="fmt-card" data-fmt="webp">
               <span class="fmt-name">WebP</span>
-              <span class="fmt-sub">Small &amp; sharp</span>
+              <span class="fmt-sub">Smaller sharp</span>
             </button>
             <button type="button" class="fmt-card" data-fmt="jpg">
               <span class="fmt-name">JPG</span>
               <span class="fmt-sub">Universal</span>
             </button>
-            <button type="button" class="fmt-card" data-fmt="pdf">
-              <span class="fmt-name">PDF</span>
-              <span class="fmt-sub">Multi-page</span>
-            </button>
-            <button type="button" class="fmt-card" data-fmt="html">
-              <span class="fmt-name">HTML</span>
-              <span class="fmt-sub">Offline page</span>
+            <button type="button" class="fmt-card" data-fmt="svg">
+              <span class="fmt-name">SVG</span>
+              <span class="fmt-sub">Lossless wrap</span>
             </button>
           </div>
         </div>
 
         <div class="field" id="exp-scale-field">
-          <label>Resolution / Size</label>
-          <div class="scale-row" id="exp-scale-row">
-            <button type="button" class="scale-pill active" data-scale="original">Original</button>
-            <button type="button" class="scale-pill" data-scale="half">50% (1×)</button>
-            <button type="button" class="scale-pill" data-scale="1920">1920w</button>
-            <button type="button" class="scale-pill" data-scale="1280">1280w</button>
+          <label>Scale</label>
+          <div class="scale-row" id="exp-scale-row" style="grid-template-columns:1fr 1fr;">
+            <button type="button" class="scale-pill active" data-scale="original">Original 1:1 (Default)</button>
+            <button type="button" class="scale-pill" data-scale="half">50% Half Size</button>
           </div>
         </div>
 
@@ -937,10 +930,7 @@
         </div>
 
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <div style="display:flex;gap:6px;">
-            <button type="button" id="exp-copy-img" class="btn btn-ghost btn-sm">Copy Image</button>
-            <button type="button" id="exp-copy-url" class="btn btn-ghost btn-sm">Data URL</button>
-          </div>
+          <button type="button" id="exp-copy-img" class="btn btn-ghost btn-sm">Copy Image</button>
           <button type="button" id="exp-download" class="btn btn-primary">Download PNG</button>
         </div>
       </div>

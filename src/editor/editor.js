@@ -1318,7 +1318,7 @@ function syncExportUi() {
   // Update extension on filename smoothly.
   const current = expFilename.value.trim();
   const base = current
-    ? current.replace(/\.(png|svg|webp|jpe?g|pdf|html)$/i, '')
+    ? current.replace(/\.(png|svg|webp|jpe?g|pdf)$/i, '')
     : formatFilename(settings?.filenameTemplate, meta || {}, expFmt).replace(/\.[^.]+$/, '');
   expFilename.value = `${base}.${expFmt}`;
 
@@ -1387,7 +1387,6 @@ expScaleRow.addEventListener('click', (e) => {
 });
 expQuality.addEventListener('input', syncExportUi);
 document.getElementById('exp-copy-img').addEventListener('click', copyPngToClipboard);
-document.getElementById('exp-copy-url').addEventListener('click', copyDataUrl);
 
 expDownloadBtn.addEventListener('click', async () => {
   const filename = expFilename.value.trim();

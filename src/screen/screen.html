@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ClickSite — Screen &amp; Restricted Tab Capture</title>
+    <title>ClickSite — Capture Tab</title>
     <link rel="icon" type="image/svg+xml" href="../../icons/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="../../icons/icon32.png" />
     <link rel="stylesheet" href="../ui/styles.css" />
@@ -11,72 +11,45 @@
       body {
         min-height: 100vh;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 28px;
+        padding: 24px;
         background: var(--bg);
       }
       .card {
-        width: 440px;
+        width: 400px;
         max-width: 100%;
         background: var(--bg-elevated);
         border: 1px solid var(--border);
-        border-radius: 20px;
-        padding: 32px;
+        border-radius: 18px;
+        padding: 30px 28px;
         box-shadow: var(--shadow-md);
         display: flex;
         flex-direction: column;
-        gap: 18px;
+        align-items: center;
+        gap: 16px;
         text-align: center;
       }
-      .mark-wrap {
-        display: flex;
-        justify-content: center;
-      }
-      .mark-wrap .brand-mark {
-        width: 44px;
-        height: 44px;
-        border-radius: 12px;
+      .brand-mark {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
       }
       h1 {
         margin: 0;
-        font-size: 20px;
-        font-weight: 650;
-        letter-spacing: -0.03em;
+        font-size: 19px;
+        font-weight: 680;
+        letter-spacing: -0.025em;
       }
       p {
         margin: 0;
         font-size: 13px;
         color: var(--text-muted);
-        line-height: 1.55;
-      }
-      .specs {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-        margin-top: 2px;
-      }
-      .spec {
-        background: var(--bg-subtle);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 10px 8px;
-      }
-      .spec-k {
-        font-family: var(--font-mono);
-        font-size: 9.5px;
-        color: var(--text-muted);
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-      }
-      .spec-v {
-        font-family: var(--font-mono);
-        font-size: 12px;
-        font-weight: 600;
-        margin-top: 3px;
+        line-height: 1.5;
+        max-width: 320px;
       }
       .err {
+        width: 100%;
         font-size: 12px;
         padding: 10px 12px;
         border-radius: 10px;
@@ -85,71 +58,37 @@
         color: var(--text);
         text-align: left;
       }
-      .actions {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-top: 4px;
-      }
-      .btn-lg {
-        height: 44px;
-        font-size: 13.5px;
+      .btn-pick {
+        width: 100%;
+        height: 46px;
+        font-size: 14px;
+        font-weight: 650;
         border-radius: 11px;
       }
-      .note {
-        font-size: 11.5px;
+      .btn-cancel {
         color: var(--text-muted);
-        line-height: 1.45;
+        font-size: 12.5px;
       }
     </style>
   </head>
   <body>
     <main class="card">
-      <div class="mark-wrap">
-        <div class="brand-mark">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 8V6a2 2 0 0 1 2-2h2" />
-            <path d="M16 4h2a2 2 0 0 1 2 2v2" />
-            <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
-            <path d="M8 20H6a2 2 0 0 1-2-2v-2" />
-            <rect x="8" y="8" width="8" height="8" rx="2" />
-          </svg>
-        </div>
+      <div class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+          <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+          <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
+          <path d="M8 20H6a2 2 0 0 1-2-2v-2" />
+          <rect x="8" y="8" width="8" height="8" rx="2" />
+        </svg>
       </div>
-
-      <div style="display:flex;flex-direction:column;gap:6px;">
-        <h1>Capture Any Tab or Window</h1>
-        <p>
-          Uses Chrome's official screen picker to grab a crisp, full-resolution lossless frame — including
-          <code>chrome://</code> pages, the Web Store, PDFs, extension pages, and desktop apps.
-        </p>
-      </div>
-
-      <div class="specs">
-        <div class="spec">
-          <div class="spec-k">Quality</div>
-          <div class="spec-v">1:1 PNG</div>
-        </div>
-        <div class="spec">
-          <div class="spec-k">Privacy</div>
-          <div class="spec-v">Local</div>
-        </div>
-        <div class="spec">
-          <div class="spec-k">Sharing</div>
-          <div class="spec-v">1 Frame</div>
-        </div>
-      </div>
-
+      <h1>Pick the Tab to Capture</h1>
+      <p>
+        Chrome restricts direct access on <code>chrome://</code> pages. Select the tab or window once to save a lossless <strong>1:1 PNG</strong>.
+      </p>
       <div id="err-box" class="err hidden"></div>
-
-      <div class="actions">
-        <button id="btn-pick" class="btn btn-primary btn-lg">Choose Tab, Window or Screen</button>
-        <button id="btn-close" class="btn btn-ghost btn-sm">Close</button>
-      </div>
-
-      <div class="note">
-        ClickSite stops sharing immediately after capturing a single frame and opens it straight in the editor.
-      </div>
+      <button id="btn-pick" class="btn btn-primary btn-pick">Capture Tab</button>
+      <button id="btn-close" class="btn btn-ghost btn-sm btn-cancel">Cancel</button>
     </main>
 
     <script type="module" src="screen.js"></script>
