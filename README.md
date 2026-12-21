@@ -90,7 +90,9 @@ Page capture itself is rate-limited by Chrome's `MAX_CAPTURE_VISIBLE_TAB_CALLS_P
 
 ## Features at a Glance
 
-- **Clean View-First Capture Screen:** Solid black header bar with `Edit`, `Copy`, `Delete`, `PDF`, `PNG`, `JPG`, `Gallery`, `Info`, and `Settings`. Click **Edit** only when you want the annotation rail.
+- **Clean View-First Capture Screen:** Solid black header bar with `Edit`, `Copy`, `Delete`, `PDF`, `PNG`, `JPG`, `Gallery`, `Info`, and `Settings`. Includes `1:1 PNG` native-pixel zoom and crisp `96%` default PDF/JPG sharpness.
+- **Capture Restricted Tabs & Any Window:** Uses Chrome's official `getDisplayMedia` screen picker (1 single frame, zero hacks, zero extra permissions) to grab full-resolution lossless PNG captures of `chrome://` pages, the Chrome Web Store, extension pages, PDFs, or desktop apps.
+- **Light & Dark Monochrome UI:** Opens in crisp editorial Light Mode by default with a one-click theme toggle (`◐`) right in the popup and gallery.
 - **Built-in Editor (100% Free):** Drag-to-pan (`V`), Crop (`C`), Rust/WASM Auto-Trim, Rectangle (`R`), Arrow (`A`), Line (`L`), Pen (`P`), Highlighter (`H`), Text (`T`), auto-incrementing Step Callouts (`N`), Blur (`B`), Pixelate (`X`), Spotlight (`S`), Undo/Redo, `Ctrl/Cmd + Wheel` zoom.
 - **Smart Page Handling:** Inner scrollable container detection, SPA `body` scroller fallback, smart sticky/fixed header suppression, scrollbar hiding, `chrome://newtab/` viewport capture, guaranteed restore on cancel/error.
 - **Privacy First:** Only requests `activeTab`, `scripting`, `storage`, `unlimitedStorage`, and `downloads`. Never triggers *"Read your browsing history"*. All captures live in local IndexedDB.

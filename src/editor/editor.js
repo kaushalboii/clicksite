@@ -103,8 +103,10 @@ function generateThumbnail(canvas) {
   thumb.width = tw;
   thumb.height = th;
   const ctx = thumb.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(canvas, 0, 0, canvas.width, srcH, 0, 0, tw, th);
-  return thumb.toDataURL('image/jpeg', 0.78);
+  return thumb.toDataURL('image/jpeg', 0.86);
 }
 
 function updateDimsUi() {
@@ -141,7 +143,13 @@ function populateInspector() {
   document.title = `${titleInput.value} — ClickSite`;
   updateDimsUi();
   document.getElementById('info-mode').textContent =
-    meta.mode === 'full' ? 'Full Page' : meta.mode === 'region' ? 'Region' : 'Visible Area';
+    meta.mode === 'full'
+      ? 'Full Page'
+      : meta.mode === 'region'
+        ? 'Region'
+        : meta.mode === 'screen'
+          ? 'Screen / Tab'
+          : 'Visible Area';
   document.getElementById('info-tiles').textContent = `${meta.tileCount || 1}`;
   document.getElementById('info-duration').textContent = `${((meta.durationMs || 0) / 1000).toFixed(2)}s`;
   document.getElementById('info-wasm').textContent = wasm
@@ -178,7 +186,7 @@ async function stitchSession(session) {
   // Decode tiles sequentially to keep memory peak tight.
   const firstImg = await loadImage(tiles[0].dataUrl);
 
-  // Single-shot Visible or Region mode.
+  // Single-shot Visible, Screen, or Region mode (1:1 lossless pixels).
   if (session.mode === 'region' && session.cropRect) {
     const r = session.cropRect;
     const scaleX = firstImg.width / Math.max(1, session.totalWidth || firstImg.width / (session.dpr || 1));
@@ -191,15 +199,17 @@ async function stitchSession(session) {
     mainCanvas.height = sh;
     overlayCanvas.width = sw;
     overlayCanvas.height = sh;
+    mainCtx.imageSmoothingEnabled = false;
     mainCtx.drawImage(firstImg, sx, sy, sw, sh, 0, 0, sw, sh);
     return { wasmMs: 0, width: sw, height: sh, tileCount: 1 };
   }
 
-  if (tiles.length === 1 || session.mode === 'visible') {
+  if (tiles.length === 1 || session.mode === 'visible' || session.mode === 'screen') {
     mainCanvas.width = firstImg.width;
     mainCanvas.height = firstImg.height;
     overlayCanvas.width = firstImg.width;
     overlayCanvas.height = firstImg.height;
+    mainCtx.imageSmoothingEnabled = false;
     mainCtx.drawImage(firstImg, 0, 0);
     return { wasmMs: 0, width: firstImg.width, height: firstImg.height, tileCount: 1 };
   }
@@ -306,6 +316,7 @@ async function stitchSession(session) {
   mainCanvas.height = finalH;
   overlayCanvas.width = cropW;
   overlayCanvas.height = finalH;
+  mainCtx.imageSmoothingEnabled = false;
   mainCtx.fillStyle = '#ffffff';
   mainCtx.fillRect(0, 0, cropW, finalH);
 
@@ -940,7 +951,8 @@ async function exportPdf(pdfOpts) {
     sliceCtx.fillStyle = '#ffffff';
     sliceCtx.fillRect(0, 0, sliceCanvas.width, s.h);
     sliceCtx.drawImage(mainCanvas, 0, s.y, mainCanvas.width, s.h, 0, 0, mainCanvas.width, s.h);
-    const jpegBlob = await canvasToBlob(sliceCanvas, 'image/jpeg', 0.9);
+    const pdfJpegQ = Math.min(0.98, Math.max(0.88, (settings?.jpegQuality || 96) / 100));
+    const jpegBlob = await canvasToBlob(sliceCanvas, 'image/jpeg', pdfJpegQ);
     const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
     pages.push({
       jpegBytes,
@@ -1007,6 +1019,7 @@ document.getElementById('btn-redo').addEventListener('click', redo);
 document.getElementById('btn-zoom-in').addEventListener('click', () => setZoom(zoom * 1.25));
 document.getElementById('btn-zoom-out').addEventListener('click', () => setZoom(zoom / 1.25));
 document.getElementById('btn-zoom-fit').addEventListener('click', fitWidth);
+document.getElementById('btn-zoom-100')?.addEventListener('click', () => setZoom(1));
 document.getElementById('btn-copy').addEventListener('click', copyPngToClipboard);
 document.getElementById('btn-export-png').addEventListener('click', () => exportImage('png'));
 document.getElementById('btn-export-jpg').addEventListener('click', () => exportImage('jpg'));

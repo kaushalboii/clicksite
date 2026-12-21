@@ -1,8 +1,8 @@
 export const DEFAULT_SETTINGS = Object.freeze({
   // General
-  theme: 'system', // 'system' | 'light' | 'dark'
+  theme: 'light', // 'light' | 'dark' | 'system'
   defaultFormat: 'png', // 'png' | 'jpg' | 'pdf'
-  jpegQuality: 92, // 60..100
+  jpegQuality: 96, // 60..100 (crisp UI text sharpness)
   autoAction: 'editor', // 'editor' | 'download'
   saveHistory: true,
   maxHistoryItems: 40,

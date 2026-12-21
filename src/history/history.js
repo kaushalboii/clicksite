@@ -1,4 +1,4 @@
-import { applyTheme, extractDomain, formatBytes, formatFilename, loadSettings } from '../lib/settings.js';
+import { applyTheme, extractDomain, formatBytes, formatFilename, loadSettings, saveSettings } from '../lib/settings.js';
 import { clearAllCaptures, deleteCapture, getCapture, listCaptures } from '../lib/db.js';
 
 const grid = document.getElementById('grid');
@@ -67,6 +67,7 @@ async function copyItem(id) {
 function formatModeLabel(mode) {
   if (mode === 'region') return 'Region';
   if (mode === 'visible') return 'Visible';
+  if (mode === 'screen') return 'Screen';
   return 'Full Page';
 }
 
@@ -175,6 +176,12 @@ filterPills.addEventListener('click', (e) => {
   activeMode = btn.dataset.mode || 'all';
   filterPills.querySelectorAll('.filter-pill').forEach((p) => p.classList.toggle('active', p === btn));
   render();
+});
+document.getElementById('btn-theme').addEventListener('click', async () => {
+  const cur = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  const next = cur === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  settings = await saveSettings({ theme: next });
 });
 document.getElementById('btn-options').addEventListener('click', () => {
   chrome.runtime.sendMessage({ type: 'OPEN_PAGE', page: 'options' });

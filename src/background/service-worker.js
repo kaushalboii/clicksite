@@ -504,7 +504,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         ? 'src/history/history.html'
         : page === 'options'
           ? 'src/options/options.html'
-          : 'src/editor/editor.html';
+          : page === 'screen'
+            ? 'src/screen/screen.html'
+            : 'src/editor/editor.html';
     chrome.tabs.create({ url: chrome.runtime.getURL(path) });
     sendResponse({ ok: true });
     return false;

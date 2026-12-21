@@ -1,4 +1,4 @@
-import { applyTheme, extractDomain, loadSettings } from '../lib/settings.js';
+import { applyTheme, extractDomain, loadSettings, saveSettings } from '../lib/settings.js';
 import { listCaptures } from '../lib/db.js';
 
 const actionsCard = document.getElementById('actions-card');
@@ -108,6 +108,13 @@ async function renderRecent() {
 document.getElementById('btn-full').addEventListener('click', () => triggerCapture('full'));
 document.getElementById('btn-visible').addEventListener('click', () => triggerCapture('visible'));
 document.getElementById('btn-region').addEventListener('click', () => triggerCapture('region'));
+document.getElementById('btn-screen').addEventListener('click', () => openPage('screen'));
+document.getElementById('btn-theme').addEventListener('click', async () => {
+  const cur = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  const next = cur === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  await saveSettings({ theme: next });
+});
 document.getElementById('btn-cancel').addEventListener('click', () => {
   chrome.runtime.sendMessage({ type: 'CANCEL_CAPTURE' });
 });
@@ -189,11 +196,17 @@ async function renderActiveTabInfo() {
     document.getElementById('btn-visible').disabled = info.restricted;
     document.getElementById('btn-region').disabled = info.restricted;
 
+    const screenBtn = document.getElementById('btn-screen');
     if (info.restricted && info.hint) {
       errorBox.textContent = info.hint;
       errorBox.classList.remove('hidden');
+      screenBtn.classList.remove('btn-ghost');
+      screenBtn.classList.add('btn-primary');
+      screenBtn.textContent = 'Capture This Restricted Tab (Screen Picker)';
     } else {
       errorBox.classList.add('hidden');
+      screenBtn.classList.remove('btn-primary');
+      screenBtn.classList.add('btn-ghost');
     }
   } catch {
     siteDomain.textContent = 'Active tab';
