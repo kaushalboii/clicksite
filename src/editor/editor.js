@@ -530,9 +530,9 @@ function setActiveTool(tool) {
     btn.classList.toggle('active', btn.dataset.tool === tool);
   });
 
-  const needsStyle = ['rect', 'arrow', 'line', 'pen', 'highlight', 'text', 'step', 'blur', 'pixelate', 'spotlight'].includes(tool);
+  const needsStyle = ['rect', 'ellipse', 'arrow', 'line', 'pen', 'highlight', 'text', 'step', 'blur', 'pixelate', 'spotlight'].includes(tool);
   styleBar.classList.toggle('hidden', !needsStyle);
-  document.getElementById('fill-toggle-wrap').classList.toggle('hidden', tool !== 'rect');
+  document.getElementById('fill-toggle-wrap').classList.toggle('hidden', tool !== 'rect' && tool !== 'ellipse');
 
   const strengthLabel = document.getElementById('strength-label');
   const strengthRange = document.getElementById('strength-range');
@@ -647,6 +647,19 @@ function renderAnnotation(ctx, tool, a, b, opts = {}) {
       ctx.fillRect(r.x, r.y, r.w, r.h);
     }
     ctx.strokeRect(r.x, r.y, r.w, r.h);
+    ctx.restore();
+  } else if (tool === 'ellipse') {
+    const r = normalizeRect(a, b);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.ellipse(r.x + r.w / 2, r.y + r.h / 2, Math.max(1, r.w / 2), Math.max(1, r.h / 2), 0, 0, Math.PI * 2);
+    if (fillShape) {
+      ctx.fillStyle = `${color}38`;
+      ctx.fill();
+    }
+    ctx.stroke();
     ctx.restore();
   } else if (tool === 'arrow') {
     drawArrow(ctx, a, b, color, width);
@@ -1467,6 +1480,7 @@ const TOOL_SHORTCUTS = {
   v: 'select',
   c: 'crop',
   r: 'rect',
+  o: 'ellipse',
   a: 'arrow',
   l: 'line',
   p: 'pen',

@@ -30,7 +30,8 @@ function isNewTabUrl(url = '') {
 }
 
 function isRestricted(url = '') {
-  if (!url) return false;
+  // Chrome hides tab.url (returns '') on restricted internal pages like chrome://extensions.
+  if (!url) return true;
   if (isNewTabUrl(url)) return false;
   const blocked = [
     'chrome://',
@@ -55,7 +56,8 @@ function renderState(st) {
   progressCard.classList.toggle('hidden', !active);
 
   if (st.status === 'error' && st.error) {
-    const matchesTab = !st.url || !activeTabUrl || st.url === activeTabUrl;
+    // Only show errors that actually belong to the active normal tab (never stale/empty warnings).
+    const matchesTab = Boolean(activeTabUrl && st.url && st.url === activeTabUrl && !isRestrictedTab);
     errorBox.textContent = st.error;
     errorBox.classList.toggle('hidden', !matchesTab);
   } else {
@@ -108,8 +110,9 @@ async function renderActiveTab() {
 
     if (isRestrictedTab) {
       captureLabel.textContent = 'Capture This Tab';
-      siteLine.textContent = 'Opens native screen picker · 1:1 PNG';
+      siteLine.textContent = 'Browser page · Uses screen picker';
       subActions.classList.add('hidden');
+      errorBox.classList.add('hidden');
     } else if (isNewTabUrl(activeTabUrl)) {
       captureLabel.textContent = 'Capture';
       siteLine.textContent = 'New Tab · Lossless 1:1 PNG';

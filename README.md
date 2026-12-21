@@ -99,6 +99,21 @@ Page capture itself is rate-limited by Chrome's `MAX_CAPTURE_VISIBLE_TAB_CALLS_P
 
 ---
 
+## How ClickSite Compares
+
+| Feature | GoFullPage | Full Page Capture | ClickSite |
+| :--- | :--- | :--- | :--- |
+| Full page, visible & region capture | Yes | Yes | Yes |
+| Inner scrollable containers & sticky headers | Yes | Yes | Yes |
+| Built-in editor (crop, shapes, arrows, text, blur, pixelate) | Paid | Yes | **Free (100% local)** |
+| **Ellipse / Spotlight / Step callouts / WASM auto-trim** | Paid / Partial | Partial | **Built in** |
+| **PNG, SVG, WebP, JPG, HTML, Data URL, PDF 1.4** | PNG / JPG / PDF | PNG / JPG / WebP / SVG / PDF | **All + Custom Export Studio** |
+| **Open Source (MIT) & Pure Rust/WASM core** | Closed | Closed | **Yes (67.6 KB WASM)** |
+| **Restricted-tab official Screen Picker** | No | No | **Yes** |
+| **Minimal permissions (no browsing-history warning)** | Requests optional `tabs` | Minimal | **`activeTab` only** |
+
+---
+
 ## Tests & Development
 
 ```bash

@@ -12,7 +12,11 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -21,10 +25,14 @@ jobs:
       - name: Build and package ClickSite (pure Rust)
         run: cargo run -p clicksite-builder -- package
 
-      - name: Publish GitHub Release
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" clicksite-extension.zip \
-            --title "ClickSite ${GITHUB_REF_NAME}" \
-            --generate-notes
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" clicksite-extension.zip --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" clicksite-extension.zip \
+              --title "ClickSite ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi
