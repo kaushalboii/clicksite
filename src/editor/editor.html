@@ -361,6 +361,51 @@
         to { transform: rotate(360deg); }
       }
 
+      .export-menu-wrap {
+        position: relative;
+      }
+      .export-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        width: 248px;
+        background: var(--bg-elevated);
+        color: var(--text);
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        padding: 6px;
+        box-shadow: var(--shadow-lg);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        z-index: 40;
+      }
+      .export-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 12.5px;
+        font-weight: 540;
+        color: var(--text);
+        text-align: left;
+      }
+      .export-item:hover {
+        background: var(--bg-subtle);
+      }
+      .export-item small {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--text-muted);
+      }
+      .export-sep {
+        height: 1px;
+        background: var(--border);
+        margin: 4px 6px;
+      }
       /* Crop confirmation banner */
       .crop-bar {
         position: fixed;
@@ -495,9 +540,6 @@
             <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
           </svg>
         </button>
-        <button id="btn-export-pdf" class="btn btn-ghost btn-icon" title="Download PDF (Rust/WASM)">
-          <span class="mono" style="font-size:10px;font-weight:700;letter-spacing:0.02em;">PDF</span>
-        </button>
         <button id="btn-export-png" class="btn btn-primary btn-sm" title="Save Lossless 1:1 PNG (highest quality)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -506,7 +548,48 @@
           </svg>
           PNG
         </button>
-        <button id="btn-export-jpg" class="btn btn-ghost btn-sm" style="height:30px;padding:0 8px;font-size:11px;" title="Download JPG">JPG</button>
+        <div class="export-menu-wrap">
+          <button id="btn-export-more" class="btn btn-secondary btn-sm" title="All export formats (SVG, WebP, JPG, PDF, HTML)">
+            Export ▾
+          </button>
+          <div id="export-menu" class="export-menu hidden" role="menu">
+            <button type="button" class="export-item" data-export="svg">
+              <span>SVG</span>
+              <small>Lossless wrapper</small>
+            </button>
+            <button type="button" class="export-item" data-export="webp-lossless">
+              <span>WebP Lossless</span>
+              <small>Smaller exact</small>
+            </button>
+            <button type="button" class="export-item" data-export="webp">
+              <span>WebP High</span>
+              <small>96% crisp</small>
+            </button>
+            <button type="button" class="export-item" data-export="jpg">
+              <span>JPG</span>
+              <small>98% universal</small>
+            </button>
+            <button type="button" class="export-item" data-export="pdf">
+              <span>PDF Document</span>
+              <small>Multi-page</small>
+            </button>
+            <div class="export-sep"></div>
+            <button type="button" class="export-item" data-export="html">
+              <span>Standalone HTML</span>
+              <small>Offline page</small>
+            </button>
+            <button type="button" class="export-item" data-export="dataurl">
+              <span>Copy Data URL</span>
+              <small>Base64 PNG</small>
+            </button>
+            <button type="button" class="export-item" data-export="copy">
+              <span>Copy Image</span>
+              <small>Clipboard PNG</small>
+            </button>
+          </div>
+        </div>
+        <button id="btn-export-pdf" class="hidden" aria-hidden="true"></button>
+        <button id="btn-export-jpg" class="hidden" aria-hidden="true"></button>
         <div class="divider"></div>
         <button id="btn-open-history" class="btn btn-ghost btn-icon" title="Capture Gallery">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

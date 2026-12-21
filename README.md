@@ -90,7 +90,7 @@ Page capture itself is rate-limited by Chrome's `MAX_CAPTURE_VISIBLE_TAB_CALLS_P
 
 ## Features at a Glance
 
-- **Clean View-First Capture Screen:** Solid black header bar with `Edit`, `Copy`, `Delete`, `PDF`, `PNG`, `JPG`, `Gallery`, `Info`, and `Settings`. Includes `1:1 PNG` native-pixel zoom and crisp `96%` default PDF/JPG sharpness.
+- **All Export Formats:** Primary 1-click **PNG** (lossless 1:1 Retina) plus an **`Export ▾`** menu with **SVG** (lossless embedded PNG wrapper), **WebP Lossless**, **WebP High (96%)**, **JPG (98%)**, **PDF 1.4** (Rust/WASM multi-page), **Standalone HTML** offline snapshot, **Copy Image**, and **Copy Base64 Data URL**.
 - **Capture Restricted Tabs & Any Window:** Uses Chrome's official `getDisplayMedia` screen picker (1 single frame, zero hacks, zero extra permissions) to grab full-resolution lossless PNG captures of `chrome://` pages, the Chrome Web Store, extension pages, PDFs, or desktop apps.
 - **Light & Dark Monochrome UI:** Opens in crisp editorial Light Mode by default with a one-click theme toggle (`◐`) right in the popup and gallery.
 - **Built-in Editor (100% Free):** Drag-to-pan (`V`), Crop (`C`), Rust/WASM Auto-Trim, Rectangle (`R`), Arrow (`A`), Line (`L`), Pen (`P`), Highlighter (`H`), Text (`T`), auto-incrementing Step Callouts (`N`), Blur (`B`), Pixelate (`X`), Spotlight (`S`), Undo/Redo, `Ctrl/Cmd + Wheel` zoom.

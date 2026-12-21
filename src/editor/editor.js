@@ -971,9 +971,15 @@ async function triggerDownloadUrl(url, filename) {
   }
 }
 
-async function exportImage(ext = 'png') {
-  const mime = ext === 'jpg' ? 'image/jpeg' : 'image/png';
-  const quality = (settings?.jpegQuality || 96) / 100;
+async function exportImage(ext = 'png', overrideQuality = null) {
+  const mime =
+    ext === 'jpg'
+      ? 'image/jpeg'
+      : ext === 'webp'
+        ? 'image/webp'
+        : 'image/png';
+  const quality =
+    overrideQuality !== null ? overrideQuality : (settings?.jpegQuality || 98) / 100;
   const canvases = getAllCanvases();
   let totalBytes = 0;
 
@@ -1004,7 +1010,97 @@ async function exportImage(ext = 'png') {
       await triggerDownloadUrl(url, partName);
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
-    showToast(`Saved ${canvases.length} lossless parts (${formatBytes(totalBytes)})`);
+    showToast(`Saved ${canvases.length} ${ext.toUpperCase()} parts (${formatBytes(totalBytes)})`);
+  }
+}
+
+function escapeXml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * Exports a valid SVG 1.1 document embedding lossless 1:1 PNG image data (full height, all slices).
+ * Opens cleanly in Figma, Illustrator, browsers, GitHub READMEs, and Notion.
+ */
+async function exportSvg() {
+  const canvases = getAllCanvases();
+  const w = mainCanvas.width;
+  const fullH = totalFullHeight || mainCanvas.height;
+  let y = 0;
+  const images = [];
+  for (const c of canvases) {
+    const dataUrl = c.toDataURL('image/png');
+    images.push(
+      `  <image x="0" y="${y}" width="${c.width}" height="${c.height}" href="${dataUrl}" />`,
+    );
+    y += c.height;
+  }
+  const title = escapeXml(meta?.title || 'ClickSite Capture');
+  const svg = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${fullH}" width="${w}" height="${fullH}">`,
+    `  <title>${title}</title>`,
+    ...images,
+    '</svg>',
+    '',
+  ].join('\n');
+
+  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const filename = formatFilename(settings?.filenameTemplate, { ...meta, width: w, height: fullH }, 'svg');
+  await triggerDownloadUrl(url, filename);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  showToast(`Saved ${filename} (${formatBytes(blob.size)})`);
+}
+
+/**
+ * Exports a self-contained single-file offline HTML snapshot containing all lossless PNG slices.
+ */
+async function exportStandaloneHtml() {
+  const canvases = getAllCanvases();
+  const fullH = totalFullHeight || mainCanvas.height;
+  const title = escapeXml(meta?.title || 'ClickSite Capture');
+  const imgs = canvases
+    .map((c) => `<img src="${c.toDataURL('image/png')}" alt="${title}" width="${c.width}" height="${c.height}" />`)
+    .join('\n');
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${title}</title>
+<style>
+  body { margin: 0; background: #f4f4f4; display: flex; flex-direction: column; align-items: center; padding: 24px; }
+  .sheet { background: #fff; box-shadow: 0 12px 36px rgba(0,0,0,.14); max-width: 100%; }
+  img { display: block; max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+  <div class="sheet">
+${imgs}
+  </div>
+</body>
+</html>
+`;
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const filename = formatFilename(settings?.filenameTemplate, { ...meta, width: mainCanvas.width, height: fullH }, 'html');
+  await triggerDownloadUrl(url, filename);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  showToast(`Saved ${filename} (${formatBytes(blob.size)})`);
+}
+
+async function copyDataUrl() {
+  try {
+    const dataUrl = mainCanvas.toDataURL('image/png');
+    await navigator.clipboard.writeText(dataUrl);
+    showToast(`Copied Base64 PNG Data URL (${formatBytes(dataUrl.length)})`);
+  } catch (err) {
+    showToast(`Copy failed: ${err?.message || 'Permission denied'}`);
   }
 }
 
@@ -1138,6 +1234,29 @@ document.getElementById('btn-copy').addEventListener('click', copyPngToClipboard
 document.getElementById('btn-export-png').addEventListener('click', () => exportImage('png'));
 document.getElementById('btn-export-jpg').addEventListener('click', () => exportImage('jpg'));
 
+// Export Formats dropdown menu (SVG, WebP Lossless, WebP High, JPG, PDF, HTML, Data URL, Copy)
+const exportMenu = document.getElementById('export-menu');
+const exportMoreBtn = document.getElementById('btn-export-more');
+exportMoreBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  exportMenu.classList.toggle('hidden');
+});
+document.addEventListener('click', () => exportMenu.classList.add('hidden'));
+exportMenu.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-export]');
+  if (!btn) return;
+  exportMenu.classList.add('hidden');
+  const kind = btn.dataset.export;
+  if (kind === 'svg') await exportSvg();
+  else if (kind === 'webp-lossless') await exportImage('webp', 1.0);
+  else if (kind === 'webp') await exportImage('webp', 0.96);
+  else if (kind === 'jpg') await exportImage('jpg', 0.98);
+  else if (kind === 'pdf') document.getElementById('btn-export-pdf').click();
+  else if (kind === 'html') await exportStandaloneHtml();
+  else if (kind === 'dataurl') await copyDataUrl();
+  else if (kind === 'copy') await copyPngToClipboard();
+});
+
 const toolRail = document.getElementById('tool-rail');
 const editControls = document.getElementById('edit-controls');
 const btnToggleEdit = document.getElementById('btn-toggle-edit');
@@ -1263,6 +1382,7 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape') {
     setActiveTool('select');
     pdfModal.classList.add('hidden');
+    exportMenu.classList.add('hidden');
   } else if (!mod && !e.altKey && TOOL_SHORTCUTS[key]) {
     if (!editMode && TOOL_SHORTCUTS[key] !== 'select') setEditMode(true);
     setActiveTool(TOOL_SHORTCUTS[key]);
