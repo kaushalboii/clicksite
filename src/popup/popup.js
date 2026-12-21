@@ -18,8 +18,10 @@ function renderState(st) {
   progressCard.classList.toggle('hidden', !active);
 
   if (st.status === 'error' && st.error) {
+    // Only display error if it matches the currently viewed tab (avoid stale errors across tabs).
+    const showErr = !st.url || !activeTabUrl || st.url === activeTabUrl;
     errorBox.textContent = st.error;
-    errorBox.classList.remove('hidden');
+    errorBox.classList.toggle('hidden', !showErr);
   } else {
     errorBox.classList.add('hidden');
   }
@@ -124,6 +126,7 @@ chrome.runtime.onMessage.addListener((msg) => {
 const siteDot = document.getElementById('site-dot');
 const siteDomain = document.getElementById('site-domain');
 const siteStatus = document.getElementById('site-status');
+let activeTabUrl = '';
 
 function isNewTabUrl(url = '') {
   return (
@@ -136,46 +139,61 @@ function isNewTabUrl(url = '') {
   );
 }
 
-function isRestrictedUrl(url = '') {
-  if (!url) return true;
-  if (isNewTabUrl(url)) return false;
-  const blocked = [
-    'chrome://',
-    'chrome-extension://',
-    'edge://',
-    'about:',
-    'devtools://',
-    'view-source:',
-    'chrome-search://',
-    'https://chrome.google.com/webstore',
-    'https://chromewebstore.google.com',
-    'https://microsoftedge.microsoft.com/addons',
-  ];
-  return blocked.some((p) => url.startsWith(p));
+function classifyPage(url = '') {
+  if (!url) return { restricted: true, label: 'No active tab', badge: 'IDLE', hint: '' };
+  if (isNewTabUrl(url)) {
+    return { restricted: false, label: 'New Tab (viewport)', badge: 'READY', hint: '' };
+  }
+  if (url.startsWith('chrome-extension://') || url.startsWith('extension://')) {
+    return {
+      restricted: true,
+      label: 'Extension page',
+      badge: 'SWITCH TAB',
+      hint: 'Switch to any website tab (e.g. github.com) to capture it.',
+    };
+  }
+  if (
+    url.startsWith('https://chrome.google.com/webstore') ||
+    url.startsWith('https://chromewebstore.google.com') ||
+    url.startsWith('https://microsoftedge.microsoft.com/addons')
+  ) {
+    return {
+      restricted: true,
+      label: 'Web Store page',
+      badge: 'RESTRICTED',
+      hint: 'Chrome blocks extensions from capturing the Web Store.',
+    };
+  }
+  const systemPrefixes = ['chrome://', 'edge://', 'about:', 'devtools://', 'view-source:', 'chrome-search://'];
+  if (systemPrefixes.some((p) => url.startsWith(p))) {
+    return {
+      restricted: true,
+      label: 'Browser settings page',
+      badge: 'RESTRICTED',
+      hint: 'Chrome blocks capture on internal browser pages. Open any website tab.',
+    };
+  }
+  return { restricted: false, label: extractDomain(url), badge: 'READY', hint: '' };
 }
 
 async function renderActiveTabInfo() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.url) {
-      siteDot.classList.add('blocked');
-      siteDomain.textContent = 'No active tab';
-      siteStatus.textContent = 'IDLE';
-      return;
-    }
-    const restricted = isRestrictedUrl(tab.url);
-    const isNewTab = isNewTabUrl(tab.url);
-    siteDot.classList.toggle('blocked', restricted);
-    siteDomain.textContent = restricted
-      ? 'Browser system page'
-      : isNewTab
-        ? 'New Tab (viewport capture)'
-        : extractDomain(tab.url);
-    siteStatus.textContent = restricted ? 'BLOCKED' : 'READY';
-    if (restricted) {
-      document.getElementById('btn-full').disabled = true;
-      document.getElementById('btn-visible').disabled = true;
-      document.getElementById('btn-region').disabled = true;
+    activeTabUrl = tab?.url || '';
+    const info = classifyPage(activeTabUrl);
+    siteDot.classList.toggle('blocked', info.restricted);
+    siteDomain.textContent = info.label;
+    siteStatus.textContent = info.badge;
+
+    document.getElementById('btn-full').disabled = info.restricted;
+    document.getElementById('btn-visible').disabled = info.restricted;
+    document.getElementById('btn-region').disabled = info.restricted;
+
+    if (info.restricted && info.hint) {
+      errorBox.textContent = info.hint;
+      errorBox.classList.remove('hidden');
+    } else {
+      errorBox.classList.add('hidden');
     }
   } catch {
     siteDomain.textContent = 'Active tab';
@@ -188,6 +206,8 @@ async function renderActiveTabInfo() {
   applyTheme(settings.theme);
   await renderActiveTabInfo();
   const res = await chrome.runtime.sendMessage({ type: 'GET_CAPTURE_STATE' }).catch(() => null);
-  if (res?.state) renderState(res.state);
+  if (res?.state && !document.getElementById('btn-full').disabled) {
+    renderState(res.state);
+  }
   await renderRecent();
 })();

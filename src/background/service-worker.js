@@ -409,8 +409,11 @@ async function startCapture(mode = 'full') {
   }
 
   if (!isCapturableUrl(tab.url)) {
-    const err = 'Chrome restricts extensions on browser system pages and the Web Store.';
-    setState({ status: 'error', error: err, message: err });
+    const err =
+      tab.url?.startsWith('chrome-extension://')
+        ? 'Switch to any website tab (e.g. github.com) to capture it.'
+        : 'Chrome blocks extensions on internal browser pages and the Web Store.';
+    setState({ status: 'error', error: err, message: err, url: tab.url || '' });
     return { ok: false, error: err };
   }
 
