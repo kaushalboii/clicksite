@@ -12,6 +12,7 @@ import {
   generateId,
   getCapture,
   getSession,
+  listCaptures,
   saveCapture,
   updateCaptureImage,
   updateCaptureMeta,
@@ -151,6 +152,14 @@ function setZoom(nextZoom) {
 
 function fitWidth() {
   const availW = Math.max(240, viewport.clientWidth - 64);
+  const dpr = window.devicePixelRatio || 1;
+  // On Retina/HiDPI displays, snap to exact 1/dpr (e.g., 50% on 2x) when it fits comfortably
+  // so every single pixel averages cleanly with zero blurry fractional text!
+  const nativeCssZoom = 1 / dpr;
+  if (mainCanvas.width * nativeCssZoom <= availW && dpr > 1) {
+    setZoom(nativeCssZoom);
+    return;
+  }
   const target = mainCanvas.width > availW ? availW / mainCanvas.width : Math.min(1, availW / mainCanvas.width);
   setZoom(target);
 }
@@ -232,15 +241,27 @@ async function stitchSession(session) {
     return { wasmMs: 0, width: firstImg.width, height: firstImg.height, tileCount: 1 };
   }
 
-  // Full-page multi-tile stitching with optional Rust/WASM vertical seam alignment!
+  // Full-page multi-tile stitching with bit-exact 1:1 copying (zero resampling blur!).
   const firstTile = tiles[0];
-  const scaleX = firstImg.width / Math.max(1, firstTile.windowWidth || firstTile.viewportWidth || firstImg.width);
-  const scaleY = firstImg.height / Math.max(1, firstTile.windowHeight || firstTile.viewportHeight || firstImg.height);
+  const isFullWindowCapture =
+    session.scrollType !== 'inner-container' &&
+    (!firstTile.offsetX || firstTile.offsetX === 0) &&
+    (!firstTile.offsetY || firstTile.offsetY === 0);
 
-  const srcX = Math.max(0, Math.round((firstTile.offsetX || 0) * scaleX));
-  const srcY = Math.max(0, Math.round((firstTile.offsetY || 0) * scaleY));
-  const cropW = Math.min(firstImg.width - srcX, Math.round((firstTile.viewportWidth || firstImg.width / scaleX) * scaleX));
-  const cropH = Math.min(firstImg.height - srcY, Math.round((firstTile.viewportHeight || firstImg.height / scaleY) * scaleY));
+  let srcX = 0;
+  let srcY = 0;
+  let cropW = firstImg.width;
+  let cropH = firstImg.height;
+  let baseScaleY = firstImg.height / Math.max(1, firstTile.windowHeight || firstTile.viewportHeight || firstImg.height);
+
+  if (!isFullWindowCapture) {
+    const scaleX = firstImg.width / Math.max(1, firstTile.windowWidth || firstTile.viewportWidth || firstImg.width);
+    const scaleY = baseScaleY;
+    srcX = Math.max(0, Math.round((firstTile.offsetX || 0) * scaleX));
+    srcY = Math.max(0, Math.round((firstTile.offsetY || 0) * scaleY));
+    cropW = Math.min(firstImg.width - srcX, Math.round((firstTile.viewportWidth || firstImg.width / scaleX) * scaleX));
+    cropH = Math.min(firstImg.height - srcY, Math.round((firstTile.viewportHeight || firstImg.height / scaleY) * scaleY));
+  }
 
   const drawPlacements = [{ img: firstImg, sx: srcX, sy: srcY, sw: cropW, sh: cropH, dy: 0 }];
   let totalH = cropH;
@@ -252,7 +273,9 @@ async function stitchSession(session) {
   let prevCanvas = document.createElement('canvas');
   prevCanvas.width = cropW;
   prevCanvas.height = cropH;
-  prevCanvas.getContext('2d').drawImage(firstImg, srcX, srcY, cropW, cropH, 0, 0, cropW, cropH);
+  const prevCtx = prevCanvas.getContext('2d');
+  prevCtx.imageSmoothingEnabled = false;
+  prevCtx.drawImage(firstImg, srcX, srcY, cropW, cropH, 0, 0, cropW, cropH);
 
   for (let i = 1; i < tiles.length; i += 1) {
     loaderSub.textContent = `Aligning seam ${i} of ${tiles.length - 1} with Rust/WASM…`;
@@ -260,15 +283,24 @@ async function stitchSession(session) {
     const prevTile = tiles[i - 1];
     const img = await loadImage(tile.dataUrl);
 
-    const tScaleX = img.width / Math.max(1, tile.windowWidth || tile.viewportWidth || img.width);
-    const tScaleY = img.height / Math.max(1, tile.windowHeight || tile.viewportHeight || img.height);
-    const tsx = Math.max(0, Math.round((tile.offsetX || 0) * tScaleX));
-    const tsy = Math.max(0, Math.round((tile.offsetY || 0) * tScaleY));
-    const tsw = Math.min(img.width - tsx, Math.round((tile.viewportWidth || img.width / tScaleX) * tScaleX));
-    const tsh = Math.min(img.height - tsy, Math.round((tile.viewportHeight || img.height / tScaleY) * tScaleY));
+    let tsx = 0;
+    let tsy = 0;
+    let tsw = Math.min(img.width, cropW);
+    let tsh = img.height;
+    const tScaleY = isFullWindowCapture
+      ? baseScaleY
+      : img.height / Math.max(1, tile.windowHeight || tile.viewportHeight || img.height);
+
+    if (!isFullWindowCapture) {
+      const tScaleX = img.width / Math.max(1, tile.windowWidth || tile.viewportWidth || img.width);
+      tsx = Math.max(0, Math.round((tile.offsetX || 0) * tScaleX));
+      tsy = Math.max(0, Math.round((tile.offsetY || 0) * tScaleY));
+      tsw = Math.min(img.width - tsx, Math.round((tile.viewportWidth || img.width / tScaleX) * tScaleX), cropW);
+      tsh = Math.min(img.height - tsy, Math.round((tile.viewportHeight || img.height / tScaleY) * tScaleY));
+    }
 
     const deltaScrollPx = Math.round((tile.scrollY - prevTile.scrollY) * tScaleY);
-    let expectedOverlap = Math.max(0, cropH - deltaScrollPx);
+    let expectedOverlap = Math.max(0, prevCanvas.height - deltaScrollPx);
     let actualOverlap = expectedOverlap;
 
     if (wasm && session.wasmSeamAlign && expectedOverlap >= 8 && expectedOverlap < Math.min(prevCanvas.height, tsh)) {
@@ -324,7 +356,9 @@ async function stitchSession(session) {
     // Update rolling prevCanvas
     prevCanvas.width = cropW;
     prevCanvas.height = tsh;
-    prevCanvas.getContext('2d').drawImage(img, tsx, tsy, cropW, tsh, 0, 0, cropW, tsh);
+    const pCtx = prevCanvas.getContext('2d');
+    pCtx.imageSmoothingEnabled = false;
+    pCtx.drawImage(img, tsx, tsy, tsw, tsh, 0, 0, tsw, tsh);
   }
 
   // Render across 1 or more stacked lossless canvases so ZERO pixels are dropped on ultra-tall pages!
@@ -1006,7 +1040,7 @@ async function exportPdf(pdfOpts) {
   const sliceCtx = sliceCanvas.getContext('2d');
   sliceCtx.imageSmoothingEnabled = false;
   const pages = [];
-  const pdfJpegQ = Math.min(0.98, Math.max(0.88, (settings?.jpegQuality || 96) / 100));
+  const pdfJpegQ = Math.min(1.0, Math.max(0.92, (settings?.jpegQuality || 98) / 100));
 
   for (const srcCanvas of canvases) {
     const pageSlices = [];
@@ -1335,7 +1369,19 @@ window.addEventListener('keydown', (e) => {
       fitWidth();
       loader.classList.add('hidden');
     } else {
-      throw new Error('No capture selected. Use the ClickSite toolbar button to capture a page.');
+      // Friendly fallback when editor.html is opened directly: load latest saved capture, or show quick actions.
+      const recent = await listCaptures(1).catch(() => []);
+      if (recent.length) {
+        location.replace(
+          chrome.runtime.getURL(`src/editor/editor.html?id=${encodeURIComponent(recent[0].id)}`),
+        );
+        return;
+      }
+      loaderTitle.textContent = 'No captures yet';
+      loaderSub.innerHTML =
+        'Use the ClickSite toolbar button (or <strong>Alt+Shift+C</strong>) on any website, or use the <a href="../screen/screen.html">Screen Picker</a> for restricted tabs.';
+      document.querySelector('.spinner')?.classList.add('hidden');
+      return;
     }
   } catch (err) {
     loaderTitle.textContent = 'Could not open capture';

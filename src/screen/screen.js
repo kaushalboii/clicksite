@@ -21,12 +21,17 @@ async function captureViaDisplayMedia() {
   const startedAt = Date.now();
 
   try {
+    const dpr = window.devicePixelRatio || 1;
+    const idealW = Math.max(2560, Math.round((window.screen?.width || 1920) * dpr));
+    const idealH = Math.max(1440, Math.round((window.screen?.height || 1080) * dpr));
+
     stream = await navigator.mediaDevices.getDisplayMedia({
       video: {
         displaySurface: 'browser',
-        width: { ideal: 3840 },
-        height: { ideal: 2160 },
-        frameRate: { ideal: 30, max: 30 },
+        width: { ideal: idealW, max: 7680 },
+        height: { ideal: idealH, max: 4320 },
+        frameRate: { ideal: 30, max: 60 },
+        resizeMode: 'none',
       },
       audio: false,
       preferCurrentTab: false,
@@ -37,15 +42,25 @@ async function captureViaDisplayMedia() {
     const track = stream.getVideoTracks()[0];
     if (!track) throw new Error('No video track received from Chrome picker.');
 
+    // Hint Chrome to optimize frame clarity for sharp text & UI screenshots (not motion).
+    if ('contentHint' in track) {
+      track.contentHint = 'text';
+    }
+
     const video = document.createElement('video');
     video.srcObject = stream;
     video.muted = true;
     video.playsInline = true;
     await video.play();
 
-    // Wait briefly so Chrome delivers a sharp settled frame before snapping.
-    await new Promise((r) => setTimeout(r, 180));
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // Wait for a clean, fully decoded video frame so we never grab an early blurry/blank frame.
+    if (typeof video.requestVideoFrameCallback === 'function') {
+      await new Promise((resolve) => video.requestVideoFrameCallback(() => resolve()));
+      await new Promise((resolve) => video.requestVideoFrameCallback(() => resolve()));
+    } else {
+      await new Promise((r) => setTimeout(r, 260));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
 
     const w = video.videoWidth;
     const h = video.videoHeight;
