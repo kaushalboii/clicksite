@@ -4,13 +4,14 @@
 
 <p align="center">
   <a href="https://kaushalboii.github.io/clicksite/"><img src="https://img.shields.io/badge/website-live%203D%20site-0A0A0A?style=flat-square" alt="Live Website" /></a>
+  <a href="https://microsoftedge.microsoft.com/addons/detail/gkijfdgcndlngpbclpngkdmiocnclbdp"><img src="https://img.shields.io/badge/Edge%20Add--ons-live-0A0A0A?style=flat-square" alt="Microsoft Edge Add-ons" /></a>
   <a href="https://github.com/kaushalboii/clicksite/releases/latest"><img src="https://img.shields.io/github/v/release/kaushalboii/clicksite?style=flat-square&color=0A0A0A&label=release" alt="Latest Release" /></a>
   <a href="https://github.com/kaushalboii/clicksite/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/kaushalboii/clicksite/ci.yml?style=flat-square&color=0A0A0A&label=ci" alt="CI Status" /></a>
   <img src="https://img.shields.io/badge/core-Rust%20%2F%20WASM-0A0A0A?style=flat-square" alt="Rust/WASM" />
   <img src="https://img.shields.io/badge/license-MIT-0A0A0A?style=flat-square" alt="MIT License" />
 </p>
 
-**Website:** [kaushalboii.github.io/clicksite](https://kaushalboii.github.io/clicksite/) · **Download:** [Latest Release `.zip`](https://github.com/kaushalboii/clicksite/releases/latest/download/clicksite-extension.zip)
+**Website:** [kaushalboii.github.io/clicksite](https://kaushalboii.github.io/clicksite/) · **Edge Store:** [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/gkijfdgcndlngpbclpngkdmiocnclbdp) · **Download:** [Latest Release `.zip`](https://github.com/kaushalboii/clicksite/releases/latest/download/clicksite-extension.zip)
 
 Open-source full-page screenshot extension for Chrome, Edge, Brave, and Arc. No ads, no paywalled editor, no telemetry, and no broad `"Read your browsing history"` permission.
 
@@ -24,14 +25,17 @@ ClickSite captures scrolling pages, inner dashboard containers, visible viewport
 
 ## Install (2 minutes)
 
-### Option A — Download Release Zip
+### Option A — Microsoft Edge Add-ons (1-click)
+Install directly from the official store listing: [ClickSite on Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/gkijfdgcndlngpbclpngkdmiocnclbdp).
+
+### Option B — Download Release Zip (Chrome / Edge / Brave / Arc)
 1. Grab **`clicksite-extension.zip`** from the [Latest Release](https://github.com/kaushalboii/clicksite/releases/latest) and unzip it.
 2. Open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select the unzipped folder.
 5. Pin **ClickSite** to your toolbar.
 
-### Option B — Build from Source (Pure Rust Workspace)
+### Option C — Build from Source (Pure Rust Workspace)
 Requires [Rust](https://rustup.rs/) with `wasm32-unknown-unknown`:
 
 ```bash
